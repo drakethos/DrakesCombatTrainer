@@ -1,0 +1,15 @@
+{
+  "name": "DrakesCombatTrainer-Trainer",
+  "description": "Phase 1: the Trainer at the stones and in the arena, travel, fights, practice death, going home safely (bring-your-own-gear).",
+  "requireMods": [
+    {
+      "guid": "com.drakemods.combattrainer"
+    }
+  ],
+  "setup": {
+    "timeOfDay": 0.5,
+    "freezeTime": 1,
+    "god": 0
+  },
+  "resetBetweenTests": true
+}

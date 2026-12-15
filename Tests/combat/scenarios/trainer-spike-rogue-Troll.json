@@ -1,0 +1,10 @@
+{
+  "name": "trainer-spike-rogue-Troll",
+  "description": "Combat Trainer spike (b), pass 2: rogue bot (rolls 85% of foe swings) against a Troll, to check the roll reads.",
+  "runs": 2,
+  "timeout": 120,
+  "bot": "rogue",
+  "gear": { "loadout": "game-blackforest-mid" },
+  "foes": { "prefab": "Troll" },
+  "variants": [ "vanilla" ]
+}

@@ -1,0 +1,106 @@
+{
+  "name": "T-08 Arena foes fight in a passive world and with TestLab's calm creatures on",
+  "description": "Arena monsters must fight whatever the world says: the passive-enemies modifier is set and TestLab's CreaturesHostile control stays off (its default), yet each foe targets you and is alerted.",
+  "setup": {
+    "hostile": 0
+  },
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow",
+      "contains": "went=True",
+      "stop": true
+    },
+    {
+      "do": "wait",
+      "seconds": 6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setKey",
+      "args": {
+        "key": "PassiveMobs"
+      },
+      "label": "world modifier: passive enemies"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.toughen"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fightMonsters",
+      "args": {
+        "prefab": "Boar"
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAggro",
+      "regex": ".*target=(?!none)\\S.*alerted=True.*",
+      "label": "a Boar picks you as its target and is alerted, in a passive, calm test world"
+    },
+    {
+      "do": "screenshot",
+      "name": "passive-boar"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fightMonsters",
+      "args": {
+        "prefab": "Greydwarf"
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAggro",
+      "regex": ".*target=(?!none)\\S.*alerted=True.*",
+      "label": "a Greydwarf too"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.removeKey",
+      "args": {
+        "key": "PassiveMobs"
+      },
+      "contains": "had=True",
+      "label": "the world was passive the whole time"
+    }
+  ]
+}

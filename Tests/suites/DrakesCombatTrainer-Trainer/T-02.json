@@ -1,0 +1,267 @@
+{
+  "name": "T-02 Fight the Trainer, monsters, and a login inside the arena",
+  "description": "The Trainer can't be hurt outside a spar; in a spar he yields instead of dying; monsters by menu; quitting inside the arena brings you home on the next login.",
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.perf",
+      "label": "fps at start"
+    },
+    {
+      "do": "give",
+      "prefab": "SwordIron",
+      "equip": true
+    },
+    {
+      "do": "hook",
+      "name": "trainer.invMark"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.status",
+      "contains": "arena=True",
+      "stop": true
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow",
+      "contains": "went=True"
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "trainer.session",
+      "contains": "inArena=True",
+      "stop": true
+    },
+    {
+      "do": "hook",
+      "name": "trainer.hitTrainer",
+      "args": {
+        "amount": 80
+      },
+      "contains": "sparring=False",
+      "label": "hit him outside a spar"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.trainerState",
+      "contains": "hp=600/600",
+      "label": "... nothing happens"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.arenaTrainer",
+      "as": "arenaTrainer"
+    },
+    {
+      "do": "face",
+      "target": "arenaTrainer"
+    },
+    {
+      "do": "interact",
+      "target": "arenaTrainer"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.toughen",
+      "label": "a sturdier test character",
+      "contains": "hp "
+    },
+    {
+      "do": "click",
+      "button": "Set up a fight..."
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setup",
+      "args": {
+        "who": "Trainer",
+        "difficulty": "Fighter",
+        "gear": "own"
+      },
+      "contains": "open=True"
+    },
+    {
+      "do": "click",
+      "button": "FIGHT!"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.trainerState",
+      "contains": "sparring=True mode=Spar",
+      "label": "he fights you"
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "trainer.lastSparHit",
+      "contains": "scaledTo=12 tier=Meadows",
+      "label": "his blows are training blows (a Meadows player: 12)"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.trainerState",
+      "contains": "sparring=True",
+      "label": "so a fed player is still standing: the spar is still on"
+    },
+    {
+      "do": "screenshot",
+      "name": "spar"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.hitTrainer",
+      "args": {
+        "amount": 300
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.hitTrainer",
+      "args": {
+        "amount": 300
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.trainerState",
+      "contains": "sparring=False",
+      "label": "he yields instead of dying"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.trainerState",
+      "contains": "hp=600/600",
+      "label": "... and is healed"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.session",
+      "label": "counted as a win",
+      "regex": ".*wins=[1-9].*"
+    },
+    {
+      "do": "interact",
+      "target": "arenaTrainer"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "click",
+      "button": "Set up a fight..."
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "click",
+      "button": "Monsters"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setup",
+      "args": {
+        "biome": "Meadows",
+        "monster": "Boar",
+        "count": 2,
+        "stars": 1
+      },
+      "contains": "2 x Boar 1*",
+      "label": "2 one-star boars picked"
+    },
+    {
+      "do": "screenshot",
+      "name": "setup-monsters"
+    },
+    {
+      "do": "click",
+      "button": "FIGHT!"
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "trainer.session",
+      "contains": "foes=2",
+      "label": "two 1-star boars"
+    },
+    {
+      "do": "screenshot",
+      "name": "boars"
+    },
+    {
+      "do": "relog",
+      "timeout": 120
+    },
+    {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "trainer.session",
+      "contains": "inArena=False",
+      "label": "logged in inside the arena: sent home"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.invSame",
+      "contains": "same=True",
+      "label": "gear untouched"
+    },
+    {
+      "do": "screenshot",
+      "name": "after-relog"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeMenu"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "noErrors",
+      "source": "DrakesCombatTrainer"
+    }
+  ]
+}

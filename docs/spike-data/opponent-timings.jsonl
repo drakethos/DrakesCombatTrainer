@@ -1,0 +1,1 @@
+{"kind":"attack","t":57.16,"foeId":-70686,"foe":"DCT_TrainingBjorn","anim":"swing_longsword","dist":0.98,"swing":1.32,"hitAfter":0.44,"blocked":false,"parry":false,"blockTimer":-1,"blockUpBeforeHit":-1,"dodgeAfterStart":-1,"dodgeBeforeHit":-1,"dodgeInvuln":false,"stamina":50,"staminaMax":50,"raw":34.287,"damage":24,"hpAfter":1,"staggered":true,"guardBroken":false}

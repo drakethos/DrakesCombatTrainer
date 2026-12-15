@@ -1,0 +1,10 @@
+{
+  "name": "trainer-spike-fighter-Greydwarf_Elite",
+  "description": "Combat Trainer spike (b): fighter bot with a shield against a Greydwarf_Elite; the trainer's timing probe records every attack.",
+  "runs": 3,
+  "timeout": 120,
+  "bot": "fighter",
+  "gear": { "loadout": "game-blackforest-mid" },
+  "foes": { "prefab": "Greydwarf_Elite" },
+  "variants": [ "vanilla" ]
+}

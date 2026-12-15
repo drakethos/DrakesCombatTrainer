@@ -1,0 +1,54 @@
+{
+  "name": "D-02 frame rate with the menu open and closed (diagnostic)",
+  "description": "Open the Trainer menu, measure, close it, measure.",
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.perf",
+      "label": "before the menu"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.stonesTrainer",
+      "as": "trainer"
+    },
+    {
+      "do": "face",
+      "target": "trainer"
+    },
+    {
+      "do": "interact",
+      "target": "trainer"
+    },
+    {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "trainer.perf",
+      "label": "menu open"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeMenu"
+    },
+    {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "trainer.perf",
+      "label": "menu closed"
+    }
+  ]
+}

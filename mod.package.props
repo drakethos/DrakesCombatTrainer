@@ -1,0 +1,18 @@
+<Project>
+  <PropertyGroup>
+    <ThunderstoreName>DrakesCombatTrainer</ThunderstoreName>
+    <ThunderstoreAuthor>DrakeMods</ThunderstoreAuthor>
+    <RootNamespace>DrakesCombatTrainer</RootNamespace>
+    <AssemblyName>DrakesCombatTrainer</AssemblyName>
+    <Version>0.1.0</Version>
+    <BepInPluginName>DrakesCombatTrainer</BepInPluginName>
+    <BepInGuid>com.drakemods.combattrainer</BepInGuid>
+    <ModInfoClass>TrainerPlugin</ModInfoClass>
+    <Description>Practice combat and perfect your PvP and PvE: spar the Trainer in a safe arena, with every move and combo graded. Valheim 1.0.</Description>
+    <WebsiteUrl>https://github.com/drakethos/DrakesCombatTrainer</WebsiteUrl>
+  </PropertyGroup>
+  <ItemGroup>
+    <ThunderstoreDependency Include="denikson-BepInExPack_Valheim-5.4.2351" />
+    <ThunderstoreDependency Include="DrakeMods-DrakesForgeRuntime-0.5.0" />
+  </ItemGroup>
+</Project>

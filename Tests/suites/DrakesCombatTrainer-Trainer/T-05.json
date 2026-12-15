@@ -1,0 +1,336 @@
+{
+  "name": "T-05 Coach: live calls, score, stars and rank, missions",
+  "description": "The coach's rules; DDR-style calls on screen; a live Bjorn fight calls MISS when you stand there and TOO SOON!/GOOD when your shield is up from the start; a win shows stars/rank/score and completes First Blood; a practice death shows results then the try-again menu; the Missions list.",
+  "steps": [
+    {
+      "do": "give",
+      "prefab": "Club",
+      "equip": true
+    },
+    {
+      "do": "give",
+      "prefab": "ShieldWood",
+      "equip": true
+    },
+    {
+      "do": "hook",
+      "name": "trainer.clearFoods"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.toughen",
+      "contains": "hp "
+    },
+    {
+      "do": "hook",
+      "name": "trainer.judge",
+      "args": {
+        "parry": true,
+        "timer": 0.1
+      },
+      "contains": "call=Perfect",
+      "label": "parry: PERFECT!"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.judge",
+      "args": {
+        "blocked": true,
+        "timer": 0.4
+      },
+      "contains": "call=Good",
+      "label": "block a bit early: GOOD"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.judge",
+      "args": {
+        "blocked": true,
+        "timer": 0.9
+      },
+      "contains": "call=TooSoon",
+      "label": "shield up far too early: TOO SOON!"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.judge",
+      "args": {
+        "rollLead": 0.03
+      },
+      "contains": "call=TooSlow",
+      "label": "rolled as it landed: TOO SLOW"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.judge",
+      "args": {
+        "rollLead": 0.8
+      },
+      "contains": "call=TooSoon",
+      "label": "rolled far too early: TOO SOON!"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.judge",
+      "args": {
+        "invuln": true
+      },
+      "contains": "call=Dodge",
+      "label": "through the i-frames: DODGE!"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.judge",
+      "contains": "call=Miss",
+      "label": "nothing: MISS"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow",
+      "contains": "went=True",
+      "stop": true
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "trainer.session",
+      "contains": "inArena=True",
+      "stop": true
+    },
+    {
+      "do": "hook",
+      "name": "trainer.coachSay",
+      "args": {
+        "call": "Perfect",
+        "detail": "parry"
+      },
+      "contains": "shown=PERFECT!"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.3
+    },
+    {
+      "do": "screenshot",
+      "name": "call-perfect"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.coachSay",
+      "args": {
+        "call": "TooSoon",
+        "detail": "shield up 0.9s early: raise it later to parry"
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 0.3
+    },
+    {
+      "do": "screenshot",
+      "name": "call-too-soon"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.coachSay",
+      "args": {
+        "call": "Miss",
+        "detail": "-24 health"
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 0.3
+    },
+    {
+      "do": "screenshot",
+      "name": "call-miss"
+    },
+    {
+      "do": "wait",
+      "seconds": 1.5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fightBjorn",
+      "contains": "foes=1"
+    },
+    {
+      "do": "wait",
+      "seconds": 3.5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.coachState",
+      "contains": "MISS",
+      "label": "stood there: the coach calls MISS"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.holdBlock",
+      "args": {
+        "seconds": 8
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "screenshot",
+      "name": "live-fight"
+    },
+    {
+      "do": "wait",
+      "seconds": 6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.coachState",
+      "regex": ".*(TOO SOON!|GOOD).*",
+      "label": "shield up from the start: TOO SOON! (or GOOD)"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.coachState",
+      "contains": "resultsOpen=True",
+      "label": "results card"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.coachState",
+      "contains": "won=True",
+      "label": "... a win"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.coachState",
+      "contains": "first_win",
+      "label": "mission: First Blood"
+    },
+    {
+      "do": "screenshot",
+      "name": "results-win"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fightBjorn",
+      "contains": "foes=1"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.hurtMe",
+      "args": {
+        "amount": 99999
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "trainer.coachState",
+      "contains": "won=False",
+      "label": "a practice death is graded too"
+    },
+    {
+      "do": "screenshot",
+      "name": "results-loss"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.menu",
+      "contains": "Try again",
+      "label": "then: try again?"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeMenu"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.arenaTrainer",
+      "as": "arenaTrainer"
+    },
+    {
+      "do": "face",
+      "target": "arenaTrainer"
+    },
+    {
+      "do": "interact",
+      "target": "arenaTrainer"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "click",
+      "button": "Missions"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.coachState",
+      "contains": "missionsOpen=True",
+      "label": "missions list"
+    },
+    {
+      "do": "screenshot",
+      "name": "missions"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeMissions"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "noErrors",
+      "source": "DrakesCombatTrainer"
+    }
+  ]
+}

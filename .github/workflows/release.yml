@@ -1,0 +1,215 @@
+name: Release
+
+# Hexium only (no Thunderstore). Push a tag to release:
+#   Stable: v0.1.0        -> Hexium + GitHub release
+#   Beta:   v0.1.0-beta.1 -> Hexium + GitHub prerelease
+# The tag must match <Version> in mod.package.props.
+#
+# No DrakeModsLibs dependency: the Libs source the Trainer uses is copied into Libs/ and compiled in.
+# Game and BepInEx references come from the Pfhoenix stub package (pre-1.0 stubs): run
+# scripts/pre_release_check.py before tagging, it replays this build and checks the DLL against the live game.
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+env:
+  MOD: DrakesCombatTrainer
+  PFHOENIX_VERSION: "1.0.23"
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      zip: ${{ steps.pkg.outputs.zip }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve release version
+        id: ver
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          TAG_VERSION="${TAG#v}"
+          if [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            IS_PRERELEASE=false
+          elif [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-(alpha|beta|rc)\.[0-9]+$ ]]; then
+            IS_PRERELEASE=true
+          else
+            echo "::error::Tag ${TAG} must be vX.Y.Z (stable) or vX.Y.Z-beta.N / -alpha.N / -rc.N (prerelease)." >&2
+            exit 1
+          fi
+          PKG_VERSION=$(sed -n 's/.*<Version>\([^<]*\)<\/Version>.*/\1/p' mod.package.props | head -1 | xargs)
+          if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+            echo "::error::Tag ${TAG} (${TAG_VERSION}) does not match mod.package.props (${PKG_VERSION})." >&2
+            exit 1
+          fi
+          echo "version=$PKG_VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "is_prerelease=$IS_PRERELEASE" >> "$GITHUB_OUTPUT"
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      # Fake "Valheim install" from the Pfhoenix stubs:
+      #   ci_valheim/valheim_Data/Managed/ (CorlibPath), .../publicized_assemblies/, ci_valheim/BepInEx/core/
+      - name: Stage game DLLs from Pfhoenix package
+        run: |
+          nuget install Pfhoenix.Valheim.ModProjectReferences -Version "$PFHOENIX_VERSION" -OutputDirectory packages -NonInteractive
+          PF="packages/Pfhoenix.Valheim.ModProjectReferences.${PFHOENIX_VERSION}/lib/net46"
+          MANAGED="ci_valheim/valheim_Data/Managed"
+          PUB="$MANAGED/publicized_assemblies"
+          BEP="ci_valheim/BepInEx/core"
+          mkdir -p "$MANAGED" "$PUB" "$BEP"
+          cp "$PF/"*.dll "$MANAGED/"
+          cp "$PF/assembly_valheim.dll" "$PUB/assembly_valheim_publicized.dll"
+          cp "$PF/assembly_utils.dll"   "$PUB/assembly_utils_publicized.dll"
+          for src in assembly_guiutils assembly_googleanalytics assembly_lux assembly_postprocessing \
+                     assembly_simplemeshcombine assembly_sunshafts SoftReferenceableAssets; do
+            [ -f "$PF/$src.dll" ] && cp "$PF/$src.dll" "$PUB/${src}_publicized.dll" || true
+          done
+          cp "$PF/0Harmony.dll" "$BEP/"
+          cp "$PF/bepinex.dll"  "$BEP/BepInEx.dll"
+
+      - name: Build
+        run: |
+          ROOT="$(pwd)/ci_valheim"
+          MANAGED="$ROOT/valheim_Data/Managed"
+          dotnet msbuild "$MOD.csproj" -restore \
+            /p:Configuration=Release \
+            /p:BepInExPath="$ROOT/BepInEx" \
+            /p:CorlibPath="$MANAGED" \
+            /p:PublicizedAssembliesPath="$MANAGED/publicized_assemblies" \
+            /p:Version="${{ steps.ver.outputs.version }}" \
+            /v:minimal
+          ls -l "bin/Release/$MOD.dll"
+
+      # Hexium uses the Thunderstore package layout. Gale and r2modman keep folders only under plugins/, so the DLL and
+      # the Forge pack (the Trainer and the Training Bjorn) go there; manifest, icon, README and CHANGELOG at the root.
+      - name: Assemble package
+        id: pkg
+        run: |
+          VERSION="${{ steps.ver.outputs.version }}"
+          PKG_DIR="DrakeMods-$MOD-${VERSION}"
+          ZIP_NAME="DrakeMods-$MOD-${VERSION}.zip"
+          mkdir -p "$PKG_DIR/plugins"
+          cp "bin/Release/$MOD.dll" "$PKG_DIR/plugins/"
+          cp -r ForgePack "$PKG_DIR/plugins/ForgePack"
+          cp README.md icon.png CHANGELOG.md "$PKG_DIR/"
+          python3 - "$PKG_DIR/manifest.json" "$VERSION" <<'PY'
+          import json, re, sys
+          props = open("mod.package.props", encoding="utf-8").read()
+          get = lambda k: re.search(rf"<{k}>([^<]*)</{k}>", props).group(1).strip()
+          manifest = {
+              "name": get("ThunderstoreName"),
+              "version_number": sys.argv[2],
+              "website_url": get("WebsiteUrl"),
+              "description": get("Description")[:250],
+              "dependencies": re.findall(r'<ThunderstoreDependency Include="([^"]+)"', props),
+          }
+          json.dump(manifest, open(sys.argv[1], "w", encoding="utf-8"), indent=2)
+          print(json.dumps(manifest, indent=2))
+          PY
+          (cd "$PKG_DIR" && zip -r "../$ZIP_NAME" .)
+          python3 .github/scripts/check-gale-layout.py "$ZIP_NAME" "DrakeMods-$MOD" --expect "$MOD.dll" --expect-tree ForgePack:plugins/ForgePack
+          python3 - "$ZIP_NAME" <<'PY'
+          import struct, sys, zipfile
+          z = zipfile.ZipFile(sys.argv[1])
+          icons = [n for n in z.namelist() if n.split("/")[-1] == "icon.png"]
+          if icons != ["icon.png"]:
+              raise SystemExit(f"need exactly one icon.png at the zip root, found {icons}")
+          w, h = struct.unpack(">II", z.read("icon.png")[16:24])
+          if (w, h) != (256, 256):
+              raise SystemExit(f"icon.png must be 256x256, got {w}x{h}")
+          print("OK icon.png 256x256")
+          PY
+          echo "zip=$ZIP_NAME" >> "$GITHUB_OUTPUT"
+          ls -lh "$ZIP_NAME"
+
+      - name: Write release notes
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+          TAG: ${{ steps.ver.outputs.tag }}
+          IS_PRERELEASE: ${{ steps.ver.outputs.is_prerelease }}
+          REPO: ${{ github.repository }}
+        run: |
+          SECTION=$(awk -v v="## ${VERSION}" '
+            $0 == v { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md | sed -e 's/^###/##/')
+          if [ -z "$(printf '%s' "$SECTION" | tr -d '[:space:]')" ]; then
+            echo "::error::CHANGELOG.md has no '## ${VERSION}' section (or it is empty)." >&2
+            exit 1
+          fi
+          {
+            if [ "$IS_PRERELEASE" = "true" ]; then
+              echo "> **Beta build.** Please [report bugs](https://github.com/${REPO}/issues) with your \`BepInEx/LogOutput.log\`."
+              echo
+            fi
+            printf '%s\n' "$SECTION"
+            echo
+            echo "## Install"
+            echo "- **Hexium:** https://valheim.hexium.gg/mods/DrakeMods/${MOD} (dependencies install automatically)."
+            echo "- **Zip below:** use your mod manager's \"Import local mod\", or extract into \`BepInEx/plugins/DrakeMods-${MOD}/\` and install Drakes Forge Runtime yourself."
+            echo
+            echo "---"
+            echo "Full history: [CHANGELOG.md](https://github.com/${REPO}/blob/${TAG}/CHANGELOG.md) | How to use it: [README](https://github.com/${REPO}/blob/${TAG}/README.md)"
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: "DrakesCombatTrainer ${{ steps.ver.outputs.version }}${{ steps.ver.outputs.is_prerelease == 'true' && ' (beta)' || '' }}"
+          prerelease: ${{ steps.ver.outputs.is_prerelease == 'true' }}
+          body_path: release-notes.md
+          files: ${{ steps.pkg.outputs.zip }}
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-zip
+          path: ${{ steps.pkg.outputs.zip }}
+          if-no-files-found: error
+
+  publish-hexium:
+    needs: build-and-release
+    # Kill switch: repo variable HEXIUM_PUBLISH=false skips the upload (the GitHub release is still made).
+    if: vars.HEXIUM_PUBLISH != 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout publish script
+        uses: actions/checkout@v4
+
+      - name: Download package zip
+        uses: actions/download-artifact@v4
+        with:
+          name: package-zip
+          path: dist
+
+      - name: Publish package to Hexium
+        env:
+          HEXIUM_TOKEN: ${{ secrets.HEXIUM_TOKEN }}
+          ZIP_NAME: ${{ needs.build-and-release.outputs.zip }}
+        run: |
+          set -euo pipefail
+          if [ -z "${HEXIUM_TOKEN}" ]; then
+            echo "::error::HEXIUM_TOKEN secret is not set" >&2
+            exit 1
+          fi
+          python3 .github/scripts/publish-hexium.py \
+            --file "dist/${ZIP_NAME}" \
+            --repository "https://valheim.hexium.gg" \
+            --namespace "DrakeMods" \
+            --communities "valheim" \
+            --categories "Quality of Life,Valheim 1.0"

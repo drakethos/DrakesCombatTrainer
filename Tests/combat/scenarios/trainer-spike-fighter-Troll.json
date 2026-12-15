@@ -1,0 +1,10 @@
+{
+  "name": "trainer-spike-fighter-Troll",
+  "description": "Combat Trainer spike (b): fighter bot with a shield against a Troll; the trainer's timing probe records every attack.",
+  "runs": 3,
+  "timeout": 120,
+  "bot": "fighter",
+  "gear": { "loadout": "game-blackforest-mid" },
+  "foes": { "prefab": "Troll" },
+  "variants": [ "vanilla" ]
+}

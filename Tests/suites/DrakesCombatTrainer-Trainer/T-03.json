@@ -1,0 +1,372 @@
+{
+  "name": "T-03 Rental gear: borrow, can't leak it, and every exit gives your own gear back",
+  "description": "Borrow the tier's kit; try to drop, stash and leak it; quit while borrowed (save = real gear); give it back; go home. Your own inventory, equipped marks and food must come back exactly.",
+  "steps": [
+    {
+      "do": "give",
+      "prefab": "SwordIron",
+      "equip": true
+    },
+    {
+      "do": "give",
+      "prefab": "ShieldBanded",
+      "equip": true
+    },
+    {
+      "do": "give",
+      "prefab": "Raspberry",
+      "count": 7
+    },
+    {
+      "do": "hook",
+      "name": "trainer.clearFoods",
+      "label": "start from an empty stomach (earlier tests' meals stay)"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.eatFood",
+      "args": {
+        "prefab": "Raspberry"
+      },
+      "contains": "ate=True",
+      "label": "own food"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setKey",
+      "args": {
+        "key": "defeated_eikthyr"
+      },
+      "label": "Black Forest opened"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.invMark"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow",
+      "contains": "went=True",
+      "stop": true
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "trainer.session",
+      "contains": "inArena=True",
+      "stop": true
+    },
+    {
+      "do": "hook",
+      "name": "trainer.arenaTrainer",
+      "as": "arenaTrainer"
+    },
+    {
+      "do": "face",
+      "target": "arenaTrainer"
+    },
+    {
+      "do": "interact",
+      "target": "arenaTrainer"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "click",
+      "button": "Set up a fight..."
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setup",
+      "args": {
+        "gear": "borrow",
+        "gearEra": "Black Forest",
+        "kind": "Sword and shield"
+      },
+      "contains": "you borrow Black Forest: Sword and shield",
+      "label": "Black Forest sword and shield picked"
+    },
+    {
+      "do": "screenshot",
+      "name": "setup-borrow"
+    },
+    {
+      "do": "click",
+      "button": "Just gear up"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.rental",
+      "contains": "active=True set=[Black Forest: Sword and shield]",
+      "label": "borrowed",
+      "stop": true
+    },
+    {
+      "do": "hook",
+      "name": "trainer.rental",
+      "contains": "SwordBronze",
+      "label": "bronze sword in hand"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.rental",
+      "contains": "ArmorBronzeChest",
+      "label": "bronze armour on"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.rental",
+      "contains": "allTagged=True",
+      "label": "every borrowed item is tagged"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.rental",
+      "contains": "ownBehind=[SwordIron,ShieldBanded,Raspberry]",
+      "label": "own gear waiting behind, untouched"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foods",
+      "contains": "DeerStew",
+      "label": "borrowed meals eaten"
+    },
+    {
+      "do": "screenshot",
+      "name": "borrowed"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.tryDropRental",
+      "contains": "dropped=False stillHave=True",
+      "label": "can't drop borrowed gear"
+    },
+    {
+      "do": "spawn",
+      "prefab": "piece_chest_wood",
+      "dz": 2,
+      "as": "chest"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.tryStashRental",
+      "args": {
+        "chest": "chest"
+      },
+      "contains": "chestTagged=False stillHave=True",
+      "label": "can't put it in a chest"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.leakDrop",
+      "label": "force one into the world"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.rentalAnywhere",
+      "contains": "drops=0",
+      "label": "the leaked one is removed"
+    },
+    {
+      "do": "relog",
+      "timeout": 120
+    },
+    {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "trainer.session",
+      "contains": "inArena=False",
+      "label": "quit while borrowed: home on the next login"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.invSame",
+      "contains": "same=True",
+      "label": "own inventory exactly as before (items, stacks, equipped)"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foods",
+      "contains": "Raspberry",
+      "label": "own food back"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.rentalAnywhere",
+      "contains": "inventory=0 drops=0 chests=0",
+      "label": "no borrowed item anywhere"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.rental",
+      "contains": "active=False",
+      "label": "no layer after the login"
+    },
+    {
+      "do": "screenshot",
+      "name": "after-relog-borrowed"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow",
+      "contains": "went=True"
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "trainer.borrow",
+      "args": {
+        "kind": "Bow"
+      },
+      "contains": "borrowed=True"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.rental",
+      "contains": "BowFineWood",
+      "label": "a bow this time"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.arenaTrainer",
+      "as": "arenaTrainer"
+    },
+    {
+      "do": "face",
+      "target": "arenaTrainer"
+    },
+    {
+      "do": "interact",
+      "target": "arenaTrainer"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "click",
+      "button": "Give back the borrowed gear"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.rental",
+      "contains": "active=False",
+      "label": "given back"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.invSame",
+      "contains": "same=True",
+      "label": "own inventory exactly as before (items, stacks, equipped)"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foods",
+      "contains": "Raspberry",
+      "label": "own food back"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.rentalAnywhere",
+      "contains": "inventory=0 drops=0 chests=0",
+      "label": "no borrowed item anywhere"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.borrow",
+      "args": {
+        "kind": "Axe and shield"
+      },
+      "contains": "borrowed=True"
+    },
+    {
+      "do": "interact",
+      "target": "arenaTrainer"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "click",
+      "button": "Take me home"
+    },
+    {
+      "do": "wait",
+      "seconds": 6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.session",
+      "contains": "inArena=False",
+      "label": "home"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.invSame",
+      "contains": "same=True",
+      "label": "own inventory exactly as before (items, stacks, equipped)"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foods",
+      "contains": "Raspberry",
+      "label": "own food back"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.rentalAnywhere",
+      "contains": "inventory=0 drops=0 chests=0",
+      "label": "no borrowed item anywhere"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeMenu"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "noErrors",
+      "source": "DrakesCombatTrainer"
+    }
+  ]
+}

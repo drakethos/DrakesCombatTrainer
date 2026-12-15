@@ -1,0 +1,7 @@
+{
+  "name": "DrakesCombatTrainer-Spike",
+  "description": "Spike (a): a Training Bjorn built from the Player prefab as a networked Humanoid creature: registered, persistent, geared, fights, blocks, survives a relog.",
+  "requireMods": [ { "guid": "com.drakemods.combattrainer" } ],
+  "setup": { "timeOfDay": 0.5, "freezeTime": 1, "god": 1 },
+  "resetBetweenTests": true
+}

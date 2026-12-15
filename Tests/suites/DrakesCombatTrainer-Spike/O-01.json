@@ -1,0 +1,192 @@
+{
+  "name": "O-01 Training Bjorn is a networked, savable creature",
+  "description": "The fake player (TrainingBjorn : Humanoid, TrainerAI : BaseAI on a cloned Player prefab): registered, persistent, geared, guard and swing from code, survives a relog with its look.",
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.prefabInfo",
+      "contains": "built=True registered=True persistent=True",
+      "label": "prefab built and registered",
+      "stop": true
+    },
+    {
+      "do": "hook",
+      "name": "trainer.prefabInfo",
+      "contains": "by=Forge",
+      "label": "built by Forge Runtime from the pack"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.prefabInfo",
+      "contains": "defaultItems=[SwordBronze,ShieldBronzeBuckler",
+      "label": "m_defaultItems set by name through Forge fields"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.prefabInfo",
+      "contains": "components=[Transform,CapsuleCollider,Rigidbody,ZNetView,ZSyncTransform,ZSyncAnimation,VisEquipment,FootStep,TrainingBjorn,TrainerAI,CharacterDrop]",
+      "label": "Player replaced, player-only parts removed, AI added"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.armProbe",
+      "label": "arm the timing probe"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.spawnBjorn",
+      "args": {
+        "dz": 5
+      },
+      "as": "bjorn",
+      "label": "spawn a Training Bjorn"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornState",
+      "contains": "isPlayer=False type=TrainingBjorn ai=TrainerAI",
+      "label": "our Humanoid subclass with our BaseAI"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornState",
+      "contains": "persistent=True prefabHashOk=True owner=True",
+      "label": "persistent ZDO with our prefab hash"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornState",
+      "contains": "SwordBronze",
+      "label": "default gear equipped"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setLook",
+      "args": {
+        "model": 0,
+        "hair": "Hair5",
+        "beard": "Beard3"
+      },
+      "label": "set a look (model 0, Hair5, Beard3, red hair)"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.lookState",
+      "label": "look as drawn"
+    },
+    {
+      "do": "screenshot",
+      "name": "bjorn-look"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornBlock",
+      "args": {
+        "on": true
+      },
+      "label": "code raises the guard"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornState",
+      "contains": "blocking=True",
+      "label": "IsBlocking true, m_blockTimer runs"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornState",
+      "contains": "zdoBlocking=True",
+      "label": "guard synced to the ZDO (what other clients read)"
+    },
+    {
+      "do": "screenshot",
+      "name": "bjorn-blocking"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornBlock",
+      "args": {
+        "on": false
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 0.5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornSwing",
+      "contains": "started=True",
+      "label": "code swings (Humanoid.StartAttack) and pays stamina"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.probeSummary",
+      "contains": "DCT_TrainingBjorn: attacks=",
+      "label": "the probe saw the Bjorn's swing"
+    },
+    {
+      "do": "relog",
+      "timeout": 90
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornState",
+      "contains": "count=1",
+      "label": "still there after a relog (saved)"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornState",
+      "contains": "SwordBronze",
+      "label": "gear back after the relog"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.lookState",
+      "contains": "zdoModel=0",
+      "label": "model after the relog"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.lookState",
+      "regex": ".*m_currentHairItemHash=(-?\\d+).*",
+      "label": "look after the relog (hair drawn)"
+    },
+    {
+      "do": "screenshot",
+      "name": "bjorn-after-relog"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.removeBjorns",
+      "label": "clean up"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "noErrors",
+      "source": "DrakesCombatTrainer"
+    }
+  ]
+}

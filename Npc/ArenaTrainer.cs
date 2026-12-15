@@ -1,0 +1,211 @@
+using System.Collections.Generic;
+using System.Linq;
+using DrakesCombatTrainer.Libs.UI;
+using HarmonyLib;
+using UnityEngine;
+
+namespace DrakesCombatTrainer;
+
+/// <summary>
+/// The Trainer: a short, stout, red-bearded viking with the Player's body (ForgePack/items/arena_trainer.json). One stands at
+/// the spawn stones and one in the arena; the server places both (<see cref="TrainerSpawner"/>). Press E to talk
+/// (<see cref="TrainerTalk"/>).
+///
+/// He can't be hurt and monsters leave him alone, except while he spars with someone: then only that player's hits count,
+/// and at <see cref="YieldAt"/> of his health he stops and heals instead of dying.
+/// </summary>
+public sealed class ArenaTrainer : TrainerBody
+{
+    public const string PrefabName = "DCT_ArenaTrainer";
+    public const string DisplayName = "the Trainer";
+    public static float YieldAt = 0.15f;
+
+    /// <summary>Visual squash: a bit shorter and broader than a player.</summary>
+    public static readonly Vector3 Build = new(1.12f, 0.86f, 1.12f);
+
+    private static readonly int KSparWith = "dct_spar".GetStableHashCode();     // player id he is sparring with (0 = none)
+    internal static readonly int KArena = "dct_arena".GetStableHashCode();      // arena centre (written by the server)
+    internal static readonly int KPost = "dct_post".GetStableHashCode();        // where he stands
+    private static readonly int KLookDone = "dct_look".GetStableHashCode();
+
+    public static readonly List<ArenaTrainer> Instances = new();
+
+    public bool InArena => transform.position.y > ArenaPlace.InteriorY;
+
+    public override void Awake()
+    {
+        base.Awake();
+        Instances.Add(this);
+        // the arena copy needs its floor before its first physics step (a dedicated server builds the pit too)
+        // (a fresh spawn has no centre on its ZDO yet: the spawner built the pit just before; don't move it to his feet)
+        if (InArena && (ArenaCentre is { } c ? true : !ArenaPit.IsBuilt)) ArenaPit.EnsureAround(ArenaCentre ?? transform.position);
+        if (m_visual != null) m_visual.transform.localScale = Build;
+        if (GetComponent<CapsuleCollider>() is { } capsule)
+        {
+            capsule.height *= Build.y;
+            capsule.center = new Vector3(capsule.center.x, capsule.center.y * Build.y, capsule.center.z);
+        }
+    }
+
+    public override void Start()
+    {
+        base.Start();
+        if (m_nview != null && m_nview.IsValid() && m_nview.IsOwner() && !m_nview.GetZDO().GetBool(KLookDone))
+        {
+            // red hair and beard, weathered skin; saved in the ZDO, so it is set once
+            SetLook(0, "Hair6", "Beard10", new Vector3(0.62f, 0.45f, 0.36f), new Vector3(0.75f, 0.2f, 0.06f));
+            m_nview.GetZDO().Set(KLookDone, true);
+        }
+        DrakeWorldMarker.Attach(transform, "!", new Color(1f, 0.85f, 0.2f), 2.2f, 0.9f);
+    }
+
+    public override void OnDestroy()
+    {
+        Instances.Remove(this);
+        base.OnDestroy();
+    }
+
+    public Vector3? ArenaCentre
+    {
+        get
+        {
+            var zdo = m_nview != null && m_nview.IsValid() ? m_nview.GetZDO() : null;
+            if (zdo == null) return null;
+            var v = zdo.GetVec3(KArena, Vector3.zero);
+            return v == Vector3.zero ? null : v;
+        }
+    }
+
+    public Vector3 Post
+    {
+        get
+        {
+            var zdo = m_nview != null && m_nview.IsValid() ? m_nview.GetZDO() : null;
+            var v = zdo != null ? zdo.GetVec3(KPost, Vector3.zero) : Vector3.zero;
+            return v == Vector3.zero ? transform.position : v;
+        }
+    }
+
+    public long SparringWith => m_nview != null && m_nview.IsValid() ? m_nview.GetZDO().GetLong(KSparWith, 0L) : 0L;
+
+    /// <summary>The local player starts or ends a spar with him (this client takes ownership to drive him).</summary>
+    public void SetSparring(Player? with)
+    {
+        if (m_nview == null || !m_nview.IsValid()) return;
+        if (!m_nview.IsOwner()) m_nview.ClaimOwnership();
+        m_nview.GetZDO().Set(KSparWith, with != null ? with.GetPlayerID() : 0L);
+        var ai = GetComponent<TrainerAI>();
+        ai.m_trainee = with;
+        ai.m_mode = with != null ? TrainerAI.Mode.Spar : TrainerAI.Mode.Idle;
+        if (with == null)
+        {
+            SetBlocking(false);
+            SetHealth(GetMaxHealth());
+        }
+    }
+
+    /// <summary>Combo practice: he stands in front of the player as a target (hits land, he never answers or yields).</summary>
+    public void SetDummy(Player? with)
+    {
+        SetSparring(with);
+        if (with != null) GetComponent<TrainerAI>().m_mode = TrainerAI.Mode.Dummy;
+    }
+
+    public bool IsDummy => GetComponent<TrainerAI>() is { m_mode: TrainerAI.Mode.Dummy };
+
+    /// <summary>Whether a hit from <paramref name="attacker"/> may land: only his sparring partner's, only while sparring.</summary>
+    internal bool AcceptsHitFrom(Character? attacker) =>
+        attacker is Player p && SparringWith != 0L && p.GetPlayerID() == SparringWith;
+
+    /// <summary>The last spar blow: raw before scaling, the target, the biome it was scaled to (tests read it).</summary>
+    public static string LastSparHit = "none";
+    /// <summary>The era his spar blows are capped at (set by the fight setup; null = the player's furthest).</summary>
+    public static string? SparEra;
+
+    /// <summary>A training blow: never more than a tough foe of the furthest biome the player has opened would deal.</summary>
+    internal void ScaleSparHit(Player p, HitData hit)
+    {
+        var raw = hit.GetTotalDamage();
+        var era = SparEra ?? ArenaFoes.Furthest(p);
+        var target = ArenaFoes.SparHitFor(era);
+        if (raw > target && raw > 0f) hit.ApplyModifier(target / raw);
+        LastSparHit = $"raw={raw:0} scaledTo={hit.GetTotalDamage():0} tier={era}";
+    }
+
+    /// <summary>After a hit landed: yield before dying.</summary>
+    internal void CheckYield()
+    {
+        if (SparringWith == 0L || GetHealth() > GetMaxHealth() * YieldAt) return;
+        if (IsDummy) { SetHealth(GetMaxHealth()); return; }       // a practice dummy patches himself up and stands there
+        var partner = Player.m_localPlayer;
+        SetSparring(null);
+        Say("Hah! Enough, enough. You got me.");
+        ArenaSession.OnTrainerYielded(partner);
+    }
+
+    public void Say(string text, float seconds = 5f)
+    {
+        if (Chat.instance != null)
+            Chat.instance.SetNpcText(gameObject, Vector3.up * 2.1f, 20f, seconds, DisplayName, text, false);
+    }
+
+    public void Laugh()
+    {
+        if (m_zanim != null) m_zanim.SetTrigger("emote_laugh");
+    }
+
+    public override string GetHoverName() => DisplayName;
+
+    public override string GetHoverText() =>
+        Localization.instance.Localize($"{DisplayName}\n[<color=yellow><b>$KEY_Use</b></color>] Talk");
+
+    public static ArenaTrainer? Nearest(Vector3 to, float within = 60f) =>
+        Instances.Where(t => t != null && (t.transform.position - to).sqrMagnitude < within * within)
+            .OrderBy(t => (t.transform.position - to).sqrMagnitude).FirstOrDefault();
+}
+
+/// <summary>The Trainer can't be hurt except by his sparring partner; a hit that would drop him low makes him yield.</summary>
+[HarmonyPatch(typeof(Character), "RPC_Damage")]
+internal static class ArenaTrainer_RpcDamage
+{
+    private static bool Prefix(Character __instance, HitData hit)
+    {
+        if (__instance is ArenaTrainer t) return hit != null && t.AcceptsHitFrom(hit.GetAttacker());
+        // his blows on his sparring partner are training blows: scaled to the partner's progress (runs on the victim's client)
+        if (hit != null && __instance is Player p && hit.GetAttacker() is ArenaTrainer trainer) trainer.ScaleSparHit(p, hit);
+        return true;
+    }
+
+    private static void Postfix(Character __instance)
+    {
+        if (__instance is ArenaTrainer t) t.CheckYield();
+    }
+}
+
+/// <summary>Monsters never pick the Trainer as an enemy, and he never picks anyone on his own (only his sparring partner).</summary>
+[HarmonyPatch(typeof(BaseAI), nameof(BaseAI.IsEnemy), typeof(Character), typeof(Character))]
+internal static class ArenaTrainer_IsEnemy
+{
+    private static bool Prefix(Character a, Character b, ref bool __result)
+    {
+        if (a is not ArenaTrainer && b is not ArenaTrainer) return true;
+        // melee hits only land on enemies, so his sparring partner (and only they) count as one while the spar runs
+        var t = a as ArenaTrainer ?? (ArenaTrainer)b;
+        var other = ReferenceEquals(t, a) ? b : a;
+        __result = other is Player p && t.SparringWith != 0L && p.GetPlayerID() == t.SparringWith;
+        return false;
+    }
+}
+
+/// <summary>He never dies: a blow that would drop him to 0 makes him yield (and heal) instead.</summary>
+[HarmonyPatch(typeof(Character), "CheckDeath")]
+internal static class ArenaTrainer_CheckDeath
+{
+    private static bool Prefix(Character __instance)
+    {
+        if (__instance is not ArenaTrainer t || t.GetHealth() > 0f) return true;
+        if (t.SparringWith != 0L) t.CheckYield();
+        else t.SetHealth(t.GetMaxHealth());
+        return false;
+    }
+}

@@ -1,0 +1,9 @@
+bin/
+obj/
+packages/
+environment.props
+ci_valheim/
+release/
+*.user
+.vs/
+__pycache__/

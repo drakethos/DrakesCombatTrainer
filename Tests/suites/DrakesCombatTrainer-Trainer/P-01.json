@@ -1,0 +1,87 @@
+{
+  "name": "P-01 Icon portrait of the Trainer (diagnostic)",
+  "description": "Shoots the arena Trainer mid-swing on a magenta key colour for the mod icon.",
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow",
+      "contains": "went=True",
+      "stop": true
+    },
+    {
+      "do": "wait",
+      "seconds": 5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.portrait",
+      "args": {
+        "name": "front",
+        "yaw": 25,
+        "frames": 10,
+        "interval": 0.09
+      },
+      "contains": "shooting"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.portrait",
+      "args": {
+        "name": "side",
+        "yaw": 60,
+        "frames": 10,
+        "interval": 0.09
+      },
+      "contains": "shooting"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.portrait",
+      "args": {
+        "name": "wide",
+        "yaw": 35,
+        "frames": 10,
+        "interval": 0.09,
+        "distance": 4.2,
+        "height": 1.05
+      },
+      "contains": "shooting"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.portrait",
+      "args": {
+        "name": "still",
+        "yaw": 30,
+        "frames": 1,
+        "interval": 0.09,
+        "swing": false
+      },
+      "contains": "shooting"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    }
+  ]
+}

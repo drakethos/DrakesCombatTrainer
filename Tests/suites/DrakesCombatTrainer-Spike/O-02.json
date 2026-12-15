@@ -1,0 +1,427 @@
+{
+  "name": "O-02 Fake player: stamina, roll, parry, hits from you and a second client, death",
+  "description": "What Player gives that Humanoid lacks, rebuilt in TrainingBjorn, checked in game; plus a second client (virtual peer) hitting it and owning it.",
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.armProbe"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.spawnBjorn",
+      "args": {
+        "dz": 3
+      },
+      "as": "bjorn"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setLook",
+      "args": {
+        "model": 1,
+        "hair": "Hair5",
+        "beard": ""
+      },
+      "label": "model 1"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornDodge",
+      "contains": "started=True",
+      "label": "roll starts and costs stamina"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.15
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornState",
+      "contains": "inDodge=True",
+      "label": "InDodge true during the roll"
+    },
+    {
+      "do": "screenshot",
+      "name": "bjorn-roll"
+    },
+    {
+      "do": "wait",
+      "seconds": 1.5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.dodgeReport",
+      "contains": "invulnSeen=True",
+      "label": "invulnerable during the roll (seen on a physics step), then mortal again"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.healBjorn"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.dodgeAndHit",
+      "args": {
+        "delay": 0.2
+      },
+      "contains": "started=True",
+      "label": "roll, then a real hit 0.2 s in"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.iframeResult",
+      "contains": "ignored=True",
+      "label": "the hit inside the roll window does nothing"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.dodgeAndHit",
+      "args": {
+        "delay": 0.75
+      },
+      "contains": "started=True",
+      "label": "roll, then a hit 0.75 s in"
+    },
+    {
+      "do": "wait",
+      "seconds": 1.5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.iframeResult",
+      "contains": "ignored=False",
+      "label": "a hit after the window lands"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.healBjorn"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornState",
+      "label": "stamina after roll"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornState",
+      "label": "stamina regenerated"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornMode",
+      "args": {
+        "mode": "idle"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornComeHere",
+      "label": "Bjorn back in reach (the rolls carried it ~4 m away each)"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.3
+    },
+    {
+      "do": "attack",
+      "target": "bjorn",
+      "weapon": "SwordBronze",
+      "label": "you hit it (player swing)"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornHurt",
+      "contains": "hurt=True",
+      "label": "your hit lands on it"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.healBjorn"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornMode",
+      "args": {
+        "mode": "defendparry"
+      },
+      "label": "TrainerAI: parry your swings"
+    },
+    {
+      "do": "wait",
+      "seconds": 1.5
+    },
+    {
+      "do": "attack",
+      "target": "bjorn",
+      "weapon": "SwordBronze"
+    },
+    {
+      "do": "wait",
+      "seconds": 1.2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.lastBjornBlock",
+      "label": "block 1"
+    },
+    {
+      "do": "attack",
+      "target": "bjorn",
+      "weapon": "SwordBronze"
+    },
+    {
+      "do": "wait",
+      "seconds": 1.2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.lastBjornBlock",
+      "label": "block 2"
+    },
+    {
+      "do": "attack",
+      "target": "bjorn",
+      "weapon": "SwordBronze"
+    },
+    {
+      "do": "wait",
+      "seconds": 1.2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.lastBjornBlock",
+      "contains": "blocked=True",
+      "label": "TrainerAI blocked your swing"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.lastBjornBlock",
+      "contains": "parry=True",
+      "label": "... with parry timing"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornState",
+      "label": "after the parry drill"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.healBjorn"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornMode",
+      "args": {
+        "mode": "defenddodge"
+      },
+      "label": "TrainerAI: roll your swings"
+    },
+    {
+      "do": "wait",
+      "seconds": 1.5
+    },
+    {
+      "do": "attack",
+      "target": "bjorn",
+      "weapon": "SwordBronze"
+    },
+    {
+      "do": "wait",
+      "seconds": 1.5
+    },
+    {
+      "do": "attack",
+      "target": "bjorn",
+      "weapon": "SwordBronze"
+    },
+    {
+      "do": "wait",
+      "seconds": 1.5
+    },
+    {
+      "do": "attack",
+      "target": "bjorn",
+      "weapon": "SwordBronze"
+    },
+    {
+      "do": "wait",
+      "seconds": 1.5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornState",
+      "contains": "dodges=",
+      "label": "rolls made / hits taken while invulnerable"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornMode",
+      "args": {
+        "mode": "idle"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.healBjorn"
+    },
+    {
+      "do": "peerJoin",
+      "label": "a second client joins (Bjornita)"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "peerAttack",
+      "target": "bjorn",
+      "damage": 25,
+      "type": "slash",
+      "ignorePvp": true,
+      "label": "the second client hits it"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornHurt",
+      "contains": "hurt=True",
+      "label": "the second client's hit lands"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornOwner",
+      "label": "before the hand-off: peers and their areas"
+    },
+    {
+      "do": "peerOwn",
+      "target": "bjorn",
+      "label": "the second client takes ownership",
+      "peer": "Bjornita"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornOwner",
+      "contains": "mine=False",
+      "label": "right after the hand-off: not ours"
+    },
+    {
+      "do": "wait",
+      "seconds": 1.5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornOwner",
+      "label": "owner 1.5 s later (the game reclaims creatures whose owner is not near them)"
+    },
+    {
+      "do": "check",
+      "check": "zdoOwner",
+      "target": "bjorn",
+      "expect": "Bjornita",
+      "label": "owned by the second client"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.lookState",
+      "contains": "owner=False",
+      "label": "look as a non-owner draws it (from the ZDO)"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornState",
+      "contains": "count=1",
+      "label": "not destroyed by the hand-off (a Player would be)"
+    },
+    {
+      "do": "screenshot",
+      "name": "bjorn-remote-owned"
+    },
+    {
+      "do": "peerOwn",
+      "peer": "me",
+      "target": "bjorn",
+      "label": "ownership back"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornMode",
+      "args": {
+        "mode": "spar"
+      },
+      "label": "spar: it fights you"
+    },
+    {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "trainer.probeSummary",
+      "contains": "DCT_TrainingBjorn: attacks=",
+      "label": "its swings reach the coach probe"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.bjornState",
+      "label": "after spar"
+    },
+    {
+      "do": "peerLeave",
+      "name": "*"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killBjorn",
+      "label": "death path (ragdoll etc.)"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "screenshot",
+      "name": "bjorn-dead"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.removeBjorns"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "noErrors",
+      "source": "DrakesCombatTrainer"
+    }
+  ]
+}

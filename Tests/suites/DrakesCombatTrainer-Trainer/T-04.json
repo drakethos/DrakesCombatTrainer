@@ -1,0 +1,112 @@
+{
+  "name": "T-04 The arena is sealed: feet on the floor, no building, no way out but the Trainer",
+  "description": "Standing height on the visible floor; the hammer can't place; an invisible wall and lid stand over the stone wall; anyone outside the ring or above the lid is put back.",
+  "steps": [
+    {
+      "do": "give",
+      "prefab": "Hammer"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow",
+      "contains": "went=True",
+      "stop": true
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "trainer.session",
+      "contains": "inArena=True",
+      "stop": true
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.floor",
+      "contains": "onFloor=True",
+      "label": "feet on the floor you see"
+    },
+    {
+      "do": "screenshot",
+      "name": "feet"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.tryBuild",
+      "contains": "placed=False newStations=0",
+      "label": "nothing can be built"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.barrier",
+      "contains": "wallBlocked=True wallHit=barrier",
+      "label": "invisible wall above the stone wall"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.barrier",
+      "contains": "lidBlocked=True lidHit=lid",
+      "label": "invisible lid"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.escapeTo",
+      "args": {
+        "dx": 27
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.where",
+      "contains": "insideRing=True",
+      "label": "outside the ring: put back"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.escapeTo",
+      "args": {
+        "dy": 45
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.where",
+      "contains": "insideRing=True",
+      "label": "above the lid: put back"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.session",
+      "contains": "inArena=True",
+      "label": "still in the arena"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "noErrors",
+      "source": "DrakesCombatTrainer"
+    }
+  ]
+}

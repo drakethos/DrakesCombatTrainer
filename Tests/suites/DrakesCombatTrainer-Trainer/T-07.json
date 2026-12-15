@@ -1,0 +1,434 @@
+{
+  "name": "T-07 Combo practice: judge, screen, live attempts, recording",
+  "description": "The combo judge on made-up timings, the combo screen and builder, live attempts on the Trainer as a dummy (clean, slow, wrong move, too-early press) and recording your own combo.",
+  "steps": [
+    {
+      "do": "give",
+      "prefab": "SwordIron",
+      "equip": true
+    },
+    {
+      "do": "give",
+      "prefab": "ShieldBanded",
+      "equip": true
+    },
+    {
+      "do": "hook",
+      "name": "trainer.toughen",
+      "contains": "hp "
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboJudge",
+      "args": {
+        "steps": "L,L",
+        "prevStart": 0,
+        "chainOpen": 0.6,
+        "prevEnd": 1.0,
+        "start": 0.65,
+        "chainLevel": 1
+      },
+      "contains": "call=PERFECT",
+      "label": "next swing 0.05 s after the window opened: PERFECT"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboJudge",
+      "args": {
+        "steps": "L,L",
+        "prevStart": 0,
+        "chainOpen": 0.6,
+        "prevEnd": 1.0,
+        "start": 0.8,
+        "chainLevel": 1
+      },
+      "contains": "call=GOOD",
+      "label": "0.20 s after: GOOD"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboJudge",
+      "args": {
+        "steps": "L,L",
+        "prevStart": 0,
+        "chainOpen": 0.6,
+        "prevEnd": 1.0,
+        "start": 1.1,
+        "chainLevel": 1
+      },
+      "contains": "call=LATE",
+      "label": "0.50 s after: LATE"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboJudge",
+      "args": {
+        "steps": "L,L",
+        "prevStart": 0,
+        "chainOpen": 0.6,
+        "prevEnd": 1.0,
+        "start": 1.5,
+        "chainLevel": 0
+      },
+      "contains": "call=CHAIN BROKEN",
+      "label": "the chain reset: CHAIN BROKEN"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboJudge",
+      "args": {
+        "steps": "L,L",
+        "prevStart": 0,
+        "chainOpen": 0.6,
+        "prevEnd": 1.0,
+        "start": 1.0,
+        "chainLevel": 1,
+        "dropped": "0.05"
+      },
+      "contains": "call=TOO SOON!",
+      "label": "a press the game forgot, then a late swing: TOO SOON!"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboJudge",
+      "args": {
+        "steps": "L,D",
+        "prevStart": 0,
+        "chainOpen": 0.6,
+        "prevEnd": 1.0,
+        "start": 1.05
+      },
+      "contains": "call=PERFECT",
+      "label": "a roll right as the swing ends: PERFECT"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboJudge",
+      "args": {
+        "steps": "B,L",
+        "prevStart": 0,
+        "chainOpen": -1,
+        "prevEnd": -1,
+        "start": 0.15
+      },
+      "contains": "call=PERFECT",
+      "label": "a swing just after the guard goes up: PERFECT"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboJudge",
+      "args": {
+        "steps": "L,L",
+        "prevStart": 0,
+        "chainOpen": 0.6,
+        "prevEnd": 1.0,
+        "start": 0.7,
+        "chainLevel": 1,
+        "rhythm": "0,1.2"
+      },
+      "contains": "call=EARLY",
+      "label": "your recorded rhythm says 1.2 s: 0.7 s is EARLY"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboJudge",
+      "args": {
+        "steps": "L,L",
+        "prevStart": 0,
+        "chainOpen": 0.6,
+        "prevEnd": 1.0,
+        "start": 0.65,
+        "chainLevel": 1,
+        "rhythm": "0,0.3"
+      },
+      "contains": "call=PERFECT",
+      "label": "a rhythm faster than the game allows is judged from the window"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.where",
+      "label": "diagnostic: after the stones trip"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow",
+      "contains": "went=True",
+      "stop": true
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "trainer.where",
+      "label": "diagnostic: after the arena trip"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.arenaTrainer",
+      "as": "arenaTrainer",
+      "keep": true
+    },
+    {
+      "do": "face",
+      "target": "arenaTrainer"
+    },
+    {
+      "do": "interact",
+      "target": "arenaTrainer"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "click",
+      "button": "Combo practice..."
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboState",
+      "contains": "screen=True"
+    },
+    {
+      "do": "screenshot",
+      "name": "combo-screen"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboBuild",
+      "args": {
+        "steps": "L,L,H,D"
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 0.5
+    },
+    {
+      "do": "screenshot",
+      "name": "combo-builder"
+    },
+    {
+      "do": "click",
+      "button": "Save combo"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboState",
+      "contains": "own=1",
+      "label": "saved as your own"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeComboScreen"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboPractice",
+      "args": {
+        "steps": "L,L,L"
+      },
+      "contains": "dummy=True",
+      "label": "the Trainer stands in as the dummy"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "face",
+      "target": "arenaTrainer"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboInput",
+      "args": {
+        "script": "L@0,L@0.25,L@0.5,L@0.75,L@1.0,L@1.25,L@1.5"
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 1.0
+    },
+    {
+      "do": "screenshot",
+      "name": "combo-live"
+    },
+    {
+      "do": "wait",
+      "seconds": 5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboState",
+      "regex": ".*calls=\\[PERFECT,(PERFECT|GOOD),(PERFECT|GOOD)\\].*",
+      "label": "buffered presses: on time every swing"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboState",
+      "regex": ".*hits=[1-3]/3.*",
+      "label": "swings landed on the dummy"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboState",
+      "contains": "resultsOpen=True"
+    },
+    {
+      "do": "screenshot",
+      "name": "combo-results"
+    },
+    {
+      "do": "click",
+      "button": "Again"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboState",
+      "contains": "mode=Armed",
+      "label": "Again arms the same combo"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboInput",
+      "args": {
+        "script": "L@0,L@2.2,L@2.45,L@2.7,L@2.95"
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboState",
+      "label": "a long pause: CHAIN BROKEN (and the first swing timed whole)",
+      "regex": ".*calls=\\[PERFECT,CHAIN BROKEN,.*L0 win=0\\.[3-9].*"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeComboResults"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboPractice",
+      "args": {
+        "steps": "L,D"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboInput",
+      "args": {
+        "script": "L@0,H@1.6"
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 7
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboState",
+      "contains": "WRONG MOVE",
+      "label": "a heavy where a roll was due: WRONG MOVE"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeComboResults"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboPractice",
+      "args": {
+        "steps": "L,L"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboInput",
+      "args": {
+        "script": "L@0,L@0.02"
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboState",
+      "label": "a second press right after the first is forgotten: TOO SOON!",
+      "contains": "TOO SOON!"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeComboResults"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboRecord",
+      "contains": "dummy=True"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboInput",
+      "args": {
+        "script": "D@0.3,L@1.5,L@1.75,L@2.0"
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboState",
+      "regex": ".*recorded=\\[Dodge \u203a Light \u203a Light.*",
+      "label": "recorded: dodge, then swings, with your rhythm"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboState",
+      "contains": "screen=True",
+      "label": "back to the screen with it picked"
+    },
+    {
+      "do": "screenshot",
+      "name": "combo-recorded"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeComboScreen"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.endCombo",
+      "contains": "dummy=False",
+      "label": "done: the Trainer goes back to his post"
+    }
+  ]
+}

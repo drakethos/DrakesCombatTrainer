@@ -1,0 +1,32 @@
+{
+  "name": "D-01 frame rate by the trainers (diagnostic)",
+  "description": "Stand at the stones with both Trainers placed; no menu.",
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.status"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.perf",
+      "label": "fps at the stones, no menu"
+    },
+    {
+      "do": "wait",
+      "seconds": 10
+    },
+    {
+      "do": "hook",
+      "name": "trainer.perf",
+      "label": "fps 10 s later"
+    }
+  ]
+}

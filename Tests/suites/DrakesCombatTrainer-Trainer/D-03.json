@@ -1,0 +1,511 @@
+{
+  "name": "D-03 Bjorn walk animation and monster aggro (diagnostic)",
+  "description": "Samples the Bjorn fighter's animator while it closes in, and each monster's target, alert state and path to you. Creatures hostile (TestLab's default calms every monster).",
+  "setup": {
+    "hostile": 1
+  },
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 10
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow"
+    },
+    {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "trainer.environment",
+      "contains": "DCT_Arena",
+      "label": "the arena's own light"
+    },
+    {
+      "do": "screenshot",
+      "name": "arena-light"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.toughen"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fightBjorn"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "bjorn motion 0"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.15
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "bjorn motion 1"
+    },
+    {
+      "do": "screenshot",
+      "name": "bjorn-run-1"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.15
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "bjorn motion 2"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.15
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "bjorn motion 3"
+    },
+    {
+      "do": "screenshot",
+      "name": "bjorn-run-3"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.15
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "bjorn motion 4"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.15
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "bjorn motion 5"
+    },
+    {
+      "do": "screenshot",
+      "name": "bjorn-run-5"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.15
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "bjorn motion 6"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.15
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "bjorn motion 7"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.15
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "bjorn motion 8"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.15
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "bjorn motion 9"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.15
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "bjorn close 0"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "bjorn close 1"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "bjorn close 2"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "bjorn close 3"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "bjorn close 4"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "bjorn close 5"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.3
+    },
+    {
+      "do": "screenshot",
+      "name": "bjorn-approach"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fightMonsters",
+      "args": {
+        "prefab": "Boar"
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAggro",
+      "label": "Boar at 1 s"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAggro",
+      "label": "Boar at 4 s",
+      "contains": "alerted=True"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "Boar motion"
+    },
+    {
+      "do": "screenshot",
+      "name": "boar-4s"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAggro",
+      "label": "Boar at 7 s"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.coachState"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fightMonsters",
+      "args": {
+        "prefab": "Neck"
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAggro",
+      "label": "Neck at 1 s"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAggro",
+      "label": "Neck at 4 s",
+      "contains": "alerted=True"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "Neck motion"
+    },
+    {
+      "do": "screenshot",
+      "name": "neck-4s"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAggro",
+      "label": "Neck at 7 s"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.coachState"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fightMonsters",
+      "args": {
+        "prefab": "Greyling"
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAggro",
+      "label": "Greyling at 1 s"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAggro",
+      "label": "Greyling at 4 s",
+      "contains": "alerted=True"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "Greyling motion"
+    },
+    {
+      "do": "screenshot",
+      "name": "greyling-4s"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAggro",
+      "label": "Greyling at 7 s"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.coachState"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fightMonsters",
+      "args": {
+        "prefab": "Greydwarf"
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAggro",
+      "label": "Greydwarf at 1 s"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAggro",
+      "label": "Greydwarf at 4 s",
+      "contains": "alerted=True"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "Greydwarf motion"
+    },
+    {
+      "do": "screenshot",
+      "name": "greydwarf-4s"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAggro",
+      "label": "Greydwarf at 7 s"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.coachState"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fightMonsters",
+      "args": {
+        "prefab": "Skeleton"
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAggro",
+      "label": "Skeleton at 1 s"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAggro",
+      "label": "Skeleton at 4 s",
+      "contains": "alerted=True"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeMotion",
+      "label": "Skeleton motion"
+    },
+    {
+      "do": "screenshot",
+      "name": "skeleton-4s"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAggro",
+      "label": "Skeleton at 7 s"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.coachState"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    }
+  ]
+}

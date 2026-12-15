@@ -1,0 +1,270 @@
+{
+  "name": "T-06 Fight setup: difficulty and era; human-speed fighters; fair punish calls",
+  "description": "A Veteran Bjorn in Swamp iron, picked on the setup screen; it never reacts faster than a person can (0.18 s); a punish swing begun 0.4 s after the stagger is PUNISH! even if the hit lands later.",
+  "steps": [
+    {
+      "do": "give",
+      "prefab": "SwordIron",
+      "equip": true
+    },
+    {
+      "do": "give",
+      "prefab": "ShieldBanded",
+      "equip": true
+    },
+    {
+      "do": "hook",
+      "name": "trainer.clearFoods"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.toughen",
+      "contains": "hp "
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setKey",
+      "args": {
+        "key": "defeated_eikthyr"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setKey",
+      "args": {
+        "key": "defeated_gdking"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.judgePunish",
+      "args": {
+        "swingAfter": 0.4,
+        "hitAfter": 0.95
+      },
+      "contains": "call=Punish",
+      "label": "swing began 0.4 s after the stagger: PUNISH! (the hit landing later is the swing, not you)"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.judgePunish",
+      "args": {
+        "swingAfter": 0.0,
+        "hitAfter": 0.6
+      },
+      "contains": "call=Punish",
+      "label": "already swinging: PUNISH!"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.judgePunish",
+      "args": {
+        "swingAfter": 1.3,
+        "hitAfter": 1.8
+      },
+      "contains": "call=LatePunish",
+      "label": "1.3 s before swinging: LATE PUNISH"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow",
+      "contains": "went=True",
+      "stop": true
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "trainer.arenaTrainer",
+      "as": "arenaTrainer"
+    },
+    {
+      "do": "face",
+      "target": "arenaTrainer"
+    },
+    {
+      "do": "interact",
+      "target": "arenaTrainer"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "click",
+      "button": "Set up a fight..."
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setup",
+      "args": {
+        "who": "Bjorn",
+        "difficulty": "Veteran",
+        "theirEra": "Swamp",
+        "gear": "own"
+      },
+      "contains": "Veteran, Swamp kit",
+      "label": "Veteran in Swamp kit"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.5
+    },
+    {
+      "do": "screenshot",
+      "name": "setup-veteran"
+    },
+    {
+      "do": "click",
+      "button": "Monsters"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.5
+    },
+    {
+      "do": "screenshot",
+      "name": "setup-monster-tiles"
+    },
+    {
+      "do": "click",
+      "button": "Bjorn fighter"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setup",
+      "args": {
+        "gear": "borrow",
+        "gearEra": "Swamp",
+        "kind": "Two-handed axe"
+      },
+      "contains": "you borrow Swamp: Two-handed axe"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.5
+    },
+    {
+      "do": "screenshot",
+      "name": "setup-borrow-tiles"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setup",
+      "args": {
+        "gear": "borrow",
+        "gearEra": "Swamp",
+        "kind": "Sword and shield"
+      },
+      "label": "borrow Swamp sword and shield so you live long enough"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.toughen"
+    },
+    {
+      "do": "click",
+      "button": "FIGHT!"
+    },
+    {
+      "do": "wait",
+      "seconds": 1.5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeObject",
+      "as": "foe"
+    },
+    {
+      "do": "attack",
+      "target": "foe",
+      "weapon": "SwordIron"
+    },
+    {
+      "do": "wait",
+      "seconds": 1.5
+    },
+    {
+      "do": "attack",
+      "target": "foe",
+      "weapon": "SwordIron"
+    },
+    {
+      "do": "wait",
+      "seconds": 1.5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAi",
+      "regex": ".*lastReaction=(0\\.(1[89]|[2-9]\\d)|[1-9]\\.\\d\\d).*",
+      "label": "it read your swings with a human reaction time (>= 0.18 s)"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAi",
+      "contains": "difficulty=Veteran",
+      "label": "the Veteran is fighting"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAi",
+      "contains": "SwordIron",
+      "label": "in Swamp iron"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAi",
+      "contains": "ArmorIronChest"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAi",
+      "contains": "reactedTooFast=False",
+      "label": "never faster than a person"
+    },
+    {
+      "do": "screenshot",
+      "name": "veteran-fight"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeMenu"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "noErrors",
+      "source": "DrakesCombatTrainer"
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 0.1.0 debut. Package metadata: mod.package.props. See docs/TRAINER-PLAN.md. -->
+  <PropertyGroup>
+    <TargetFramework>net481</TargetFramework>
+    <AssemblyName>DrakesCombatTrainer</AssemblyName>
+    <RootNamespace>DrakesCombatTrainer</RootNamespace>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <Version>0.1.0</Version>
+    <TrainerPluginFolder>DrakeMods-DrakesCombatTrainer</TrainerPluginFolder>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- No Libs package dependency: the Libs source it uses is copied into Libs/ (tools/vendor_libs.py) and compiled in. -->
+    <Reference Include="BepInEx" HintPath="$(BepInExPath)\core\BepInEx.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(BepInExPath)\core\0Harmony.dll" Private="false" />
+    <Reference Include="assembly_valheim" HintPath="$(PublicizedAssembliesPath)\assembly_valheim_publicized.dll" Private="false" />
+    <Reference Include="assembly_utils" HintPath="$(PublicizedAssembliesPath)\assembly_utils_publicized.dll" Private="false" />
+    <Reference Include="assembly_guiutils" HintPath="$(PublicizedAssembliesPath)\assembly_guiutils_publicized.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(CorlibPath)\UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(CorlibPath)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.PhysicsModule" HintPath="$(CorlibPath)\UnityEngine.PhysicsModule.dll" Private="false" />
+    <Reference Include="UnityEngine.AnimationModule" HintPath="$(CorlibPath)\UnityEngine.AnimationModule.dll" Private="false" />
+    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(CorlibPath)\UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="Unity.TextMeshPro" HintPath="$(CorlibPath)\Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="UnityEngine.UIElementsModule" HintPath="$(CorlibPath)\UnityEngine.UIElementsModule.dll" Private="false" />
+    <Reference Include="UnityEngine.TextCoreTextEngineModule" HintPath="$(CorlibPath)\UnityEngine.TextCoreTextEngineModule.dll" Private="false" />
+    <Reference Include="UnityEngine.TextCoreFontEngineModule" HintPath="$(CorlibPath)\UnityEngine.TextCoreFontEngineModule.dll" Private="false" />
+    <Reference Include="UnityEngine.UI" HintPath="$(CorlibPath)\UnityEngine.UI.dll" Private="false" />
+    <Reference Include="UnityEngine.UIModule" HintPath="$(CorlibPath)\UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="UnityEngine.InputLegacyModule" HintPath="$(CorlibPath)\UnityEngine.InputLegacyModule.dll" Private="false" />
+    <!-- .NET Framework reference assemblies, so the release build compiles on Linux CI (FrameworkPathOverride wins locally). -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="UnityEngine.ImageConversionModule" HintPath="$(CorlibPath)\UnityEngine.ImageConversionModule.dll" Private="false" />
+    <Reference Include="netstandard" HintPath="$(CorlibPath)\netstandard.dll" Private="false" />
+  </ItemGroup>
+
+  <!-- Dev deploy: Thunderstore-style folder into the Gale and r2modman profiles, plus the TestLab suites. -->
+  <Target Name="DeployTrainer" AfterTargets="Build" Condition="'$(ProfileName)' != ''">
+    <ItemGroup>
+      <_TrainerDeployDir Include="$(GaleModPath)\$(ProfileName)\BepInEx\plugins\$(TrainerPluginFolder)" Condition="'$(GaleModPath)' != '' and Exists('$(GaleModPath)\$(ProfileName)\BepInEx\plugins')" />
+      <_TrainerDeployDir Include="$(R2ModPath)\$(ProfileName)\BepInEx\plugins\$(TrainerPluginFolder)" Condition="'$(R2ModPath)' != '' and Exists('$(R2ModPath)\$(ProfileName)\BepInEx\plugins')" />
+    </ItemGroup>
+    <MakeDir Directories="@(_TrainerDeployDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="%(_TrainerDeployDir.Identity)" SkipUnchangedFiles="true" />
+    <!-- the Forge pack (forgepack.json + items/) beside the DLL: Forge Runtime loads every pack under BepInEx/plugins -->
+    <ItemGroup>
+      <_TrainerPack Include="ForgePack\**\*.json" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_GalePack>$(GaleModPath)\$(ProfileName)\BepInEx\plugins\$(TrainerPluginFolder)\ForgePack\</_GalePack>
+      <_R2Pack>$(R2ModPath)\$(ProfileName)\BepInEx\plugins\$(TrainerPluginFolder)\ForgePack\</_R2Pack>
+    </PropertyGroup>
+    <Copy SourceFiles="@(_TrainerPack)" DestinationFiles="@(_TrainerPack->'$(_GalePack)%(RecursiveDir)%(Filename)%(Extension)')" Condition="'$(GaleModPath)' != '' and Exists('$(GaleModPath)\$(ProfileName)\BepInEx\plugins')" />
+    <Copy SourceFiles="@(_TrainerPack)" DestinationFiles="@(_TrainerPack->'$(_R2Pack)%(RecursiveDir)%(Filename)%(Extension)')" Condition="'$(R2ModPath)' != '' and Exists('$(R2ModPath)\$(ProfileName)\BepInEx\plugins')" />
+    <Message Importance="high" Text="Deployed DrakesCombatTrainer to %(_TrainerDeployDir.Identity)" />
+    <ItemGroup>
+      <_TrainerSuite Include="Tests\suites\**\*.json" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_GaleSuites>$(GaleModPath)\$(ProfileName)\BepInEx\config\DrakesTestLab\suites\</_GaleSuites>
+      <_R2Suites>$(R2ModPath)\$(ProfileName)\BepInEx\config\DrakesTestLab\suites\</_R2Suites>
+    </PropertyGroup>
+    <Copy SourceFiles="@(_TrainerSuite)" DestinationFiles="@(_TrainerSuite->'$(_GaleSuites)%(RecursiveDir)%(Filename)%(Extension)')" Condition="'$(GaleModPath)' != '' and Exists('$(_GaleSuites)')" />
+    <Copy SourceFiles="@(_TrainerSuite)" DestinationFiles="@(_TrainerSuite->'$(_R2Suites)%(RecursiveDir)%(Filename)%(Extension)')" Condition="'$(R2ModPath)' != '' and Exists('$(_R2Suites)')" />
+  </Target>
+</Project>

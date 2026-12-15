@@ -1,0 +1,9 @@
+<Project>
+  <!-- Machine paths only (ValheimGamePath, BepInExPath, ...). Not the suite props: the spike references no Libs yet (see docs/DESIGN.md). -->
+  <Import Project="$(MSBuildThisFileDirectory)..\environment.props" Condition="Exists('$(MSBuildThisFileDirectory)..\environment.props')" />
+  <Import Project="$(MSBuildThisFileDirectory)environment.props" Condition="Exists('$(MSBuildThisFileDirectory)environment.props')" />
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+</Project>

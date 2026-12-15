@@ -1,0 +1,319 @@
+{
+  "name": "T-01 Trainer at the stones, arena trip, Bjorn fight, practice death, home with your gear",
+  "description": "Server places the Trainer at the stones; E opens his menu; he takes you to the arena; you fight a Bjorn fighter; dying is practice; you go home with the same inventory.",
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.perf",
+      "label": "fps at start"
+    },
+    {
+      "do": "give",
+      "prefab": "SwordIron",
+      "equip": true
+    },
+    {
+      "do": "give",
+      "prefab": "ShieldBanded",
+      "equip": true
+    },
+    {
+      "do": "give",
+      "prefab": "Raspberry",
+      "count": 7
+    },
+    {
+      "do": "hook",
+      "name": "trainer.invMark",
+      "label": "remember the inventory"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goStones",
+      "label": "go to the spawn stones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.status",
+      "contains": "stones=True",
+      "label": "the server placed a Trainer at the stones",
+      "stop": true
+    },
+    {
+      "do": "hook",
+      "name": "trainer.status",
+      "contains": "arena=True",
+      "label": "... and one in the arena"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.look",
+      "args": {
+        "arena": false
+      },
+      "contains": "beardZdo=Beard10",
+      "label": "red-bearded"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.look",
+      "args": {
+        "arena": false
+      },
+      "contains": "THSwordKrom",
+      "label": "two-handed sword"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.look",
+      "args": {
+        "arena": false
+      },
+      "contains": "ArmorPaddedCuirass",
+      "label": "padded iron, no helmet"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.look",
+      "args": {
+        "arena": false
+      },
+      "contains": "marker=True",
+      "label": "\"!\" over his head"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.look",
+      "args": {
+        "arena": false
+      },
+      "contains": "Talk",
+      "label": "hover text: [E] Talk"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.stonesTrainer",
+      "as": "trainer"
+    },
+    {
+      "do": "face",
+      "target": "trainer"
+    },
+    {
+      "do": "screenshot",
+      "name": "trainer-at-stones"
+    },
+    {
+      "do": "interact",
+      "target": "trainer",
+      "label": "E on the Trainer"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.menu",
+      "contains": "Take me to the arena",
+      "label": "his menu opens"
+    },
+    {
+      "do": "screenshot",
+      "name": "trainer-menu"
+    },
+    {
+      "do": "click",
+      "button": "Take me to the arena"
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "trainer.session",
+      "contains": "inArena=True pitBuilt=True",
+      "label": "in the arena",
+      "stop": true
+    },
+    {
+      "do": "hook",
+      "name": "trainer.environment",
+      "contains": "env=DCT_Arena",
+      "label": "the arena forces its own light (no haze, no midday glare)"
+    },
+    {
+      "do": "screenshot",
+      "name": "arena"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.arenaTrainer",
+      "as": "arenaTrainer"
+    },
+    {
+      "do": "face",
+      "target": "arenaTrainer"
+    },
+    {
+      "do": "interact",
+      "target": "arenaTrainer"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.menu",
+      "contains": "Set up a fight...",
+      "label": "arena menu"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.toughen",
+      "label": "a sturdier test character",
+      "contains": "hp "
+    },
+    {
+      "do": "click",
+      "button": "Set up a fight..."
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setup",
+      "args": {
+        "who": "Bjorn",
+        "difficulty": "Fighter",
+        "gear": "own"
+      },
+      "contains": "open=True",
+      "label": "the fight setup screen"
+    },
+    {
+      "do": "screenshot",
+      "name": "fight-setup"
+    },
+    {
+      "do": "click",
+      "button": "FIGHT!"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.session",
+      "contains": "fightRunning=True foes=1",
+      "label": "a Bjorn fighter is fighting you"
+    },
+    {
+      "do": "screenshot",
+      "name": "bjorn-fight"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.hurtMe",
+      "args": {
+        "amount": 9999
+      },
+      "label": "a killing blow"
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "trainer.session",
+      "contains": "practiceDeaths=1",
+      "label": "practice death, not a real one"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.session",
+      "contains": "alive=True",
+      "label": "still alive"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.session",
+      "contains": "healing=True",
+      "label": "patched up (healing potion effect)"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.session",
+      "contains": "foes=0",
+      "label": "the fight stopped"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.coachState",
+      "contains": "resultsOpen=True",
+      "label": "the results card comes first"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.menu",
+      "contains": "Try again",
+      "label": "he asks: again?"
+    },
+    {
+      "do": "screenshot",
+      "name": "after-practice-death"
+    },
+    {
+      "do": "click",
+      "button": "Take me home"
+    },
+    {
+      "do": "wait",
+      "seconds": 6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.session",
+      "contains": "inArena=False",
+      "label": "back home"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.invSame",
+      "contains": "same=True",
+      "label": "same inventory as before (bring-your-own-gear untouched)"
+    },
+    {
+      "do": "screenshot",
+      "name": "home-again"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeMenu"
+    }
+  ],
+  "asserts": [
+    {
+      "check": "noErrors",
+      "source": "DrakesCombatTrainer"
+    }
+  ]
+}
