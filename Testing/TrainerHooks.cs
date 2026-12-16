@@ -85,6 +85,9 @@ internal static class TrainerHooks
         return Say("foods=[" + string.Join(",", p.GetFoods().Select(f => f.m_item?.m_dropPrefab != null ? f.m_item.m_dropPrefab.name : f.m_name)) + "]");
     }
 
+    [TestHook("trainer.giveBack")]
+    private static string GiveBack() { ArenaSession.GiveBack(); return Say($"rental={RentalLayer.Active}"); }
+
     [TestHook("trainer.borrow")]
     private static string Borrow(string kind) => Say($"borrowed={ArenaSession.Borrow(kind)} set=[{RentalLayer.SetLabel}]");
 
@@ -521,4 +524,227 @@ internal static class TrainerHooks
     private static float BodySpeed(Rigidbody body) =>
         (HarmonyLib.AccessTools.Property(typeof(Rigidbody), "linearVelocity") ?? HarmonyLib.AccessTools.Property(typeof(Rigidbody), "velocity"))
             ?.GetValue(body) is Vector3 v ? v.magnitude : -1f;
+
+    // ---- settings (Config/) ------------------------------------------------------------------------------------------------
+    /// <summary>Sets one of the mod's settings in this game's config (the test world is the server). By key, any section.</summary>
+    [TestHook("trainer.config")]
+    private static string ConfigSet(string key, string value)
+    {
+        var entry = Config.TrainerSettings.File.Keys.FirstOrDefault(d => d.Key.Equals(key, StringComparison.OrdinalIgnoreCase)) is { } def
+            ? Config.TrainerSettings.File[def] : throw new InvalidOperationException($"no setting '{key}'");
+        entry.BoxedValue = BepInEx.Configuration.TomlTypeConverter.ConvertToValue(value, entry.SettingType);
+        return Say($"{entry.Definition.Key}={entry.BoxedValue} | {Config.TrainerSettings.Describe()}");
+    }
+
+    /// <summary>Every setting back to its default, and any server values dropped (tests start and end with this).</summary>
+    [TestHook("trainer.configReset")]
+    private static string ConfigReset()
+    {
+        foreach (var def in Config.TrainerSettings.File.Keys.ToList()) { var e = Config.TrainerSettings.File[def]; e.BoxedValue = e.DefaultValue; }
+        Config.SettingsSync.ClearServerValues();
+        Config.ArenaRules.CreditBlocked = Config.ArenaRules.CreditGiven = Config.ArenaRules.SkillsBlocked = 0;
+        ArenaSession.PracticeDeaths = ArenaSession.RealDeaths = ArenaSession.SkillLosses = 0;
+        return Say("settings reset | " + Config.TrainerSettings.Describe());
+    }
+
+    [TestHook("trainer.configShow")]
+    private static string ConfigShow() => Say($"locked={Config.SettingsSync.ServerLocks} | {Config.TrainerSettings.Describe()}");
+
+    /// <summary>What a client does with the server's settings: "Key=value; Key=value" (plus LockConfiguration=lock) applied as received.</summary>
+    [TestHook("trainer.asClient")]
+    private static string AsClient(string values, string locked = "true")
+    {
+        var lines = values.Split(';').Select(v => v.Split('=')).Where(kv => kv.Length == 2)
+            .Select(kv => (Key: Config.TrainerSettings.All.Keys.FirstOrDefault(k => k.EndsWith("." + kv[0].Trim(), StringComparison.OrdinalIgnoreCase)), Value: kv[1].Trim()))
+            .Where(x => x.Key != null).Select(x => x.Key + "\t" + x.Value).ToList();
+        lines.Add("1 - Server.LockConfiguration\t" + locked);
+        var n = Config.SettingsSync.Apply(string.Join("\n", lines));
+        return Say($"applied={n} locked={Config.SettingsSync.ServerLocks} | {Config.TrainerSettings.Describe()}");
+    }
+
+    /// <summary>Left the server: its values are dropped.</summary>
+    [TestHook("trainer.leaveServer")]
+    private static string LeaveServer() { Config.SettingsSync.ClearServerValues(); return Say("server values dropped | " + Config.TrainerSettings.Describe()); }
+
+    /// <summary>What this player may pick: biomes, bosses, gear eras, difficulties, and whether borrowing is offered.</summary>
+    [TestHook("trainer.unlocks")]
+    private static string Unlocks()
+    {
+        var p = Player.m_localPlayer;
+        return Say($"biomes=[{string.Join(",", ArenaFoes.Open(p).Select(b => b.Name))}] bosses=[{string.Join(",", ArenaFoes.OpenBosses(p).Select(b => b.Prefab))}] " +
+                   $"eras=[{string.Join(",", RentalSets.Eras(p))}] difficulties=[{string.Join(",", Config.TrainerSettings.Difficulties().Select(f => f.Name))}] " +
+                   $"borrow={Config.TrainerSettings.AllowBorrowedGear.Value}");
+    }
+
+    /// <summary>Every monster and boss on the roster the game doesn't have (none expected).</summary>
+    [TestHook("trainer.roster")]
+    private static string Roster()
+    {
+        var all = ArenaFoes.Biomes.SelectMany(b => b.Foes.Select(f => f.Prefab).Concat(b.Bosses.Select(x => x.Prefab))).ToList();
+        var missing = all.Where(n => ZNetScene.instance.GetPrefab(n) == null).ToList();
+        var noTrophy = all.Where(n => RentalSets.Icon(FightSetup.TrophyFor(n)) == null).ToList();
+        return Say($"monsters={all.Count} missing=[{string.Join(",", missing)}] noIcon=[{string.Join(",", noTrophy)}]");
+    }
+
+    /// <summary>Fights any roster entry (boss or monster) with a count and stars, as the setup screen would.</summary>
+    [TestHook("trainer.fight")]
+    private static string Fight(string prefab, int count = 1, int stars = 0)
+    {
+        ArenaSession.FightMonsters(prefab, prefab, count, stars);
+        var f = ArenaSession.Foes.FirstOrDefault(c => c != null);
+        var drops = f != null && f.GetComponent<CharacterDrop>() is { } d ? d.m_drops.Count : 0;
+        return Say($"foes={ArenaSession.Foes.Count} level={(f != null ? f.GetLevel() : 0)} boss={(f != null && f.IsBoss())} " +
+                   $"arenaFoe={(f != null && Config.ArenaRules.IsArenaFoe(f))} drops={drops}");
+    }
+
+    /// <summary>Kill credit and skill counters since the last configReset.</summary>
+    [TestHook("trainer.credit")]
+    private static string Credit(string key = "")
+    {
+        var has = key.Length > 0 && ZoneSystem.instance.GetGlobalKey(key);
+        return Say($"blocked={Config.ArenaRules.CreditBlocked} given={Config.ArenaRules.CreditGiven} key={has}");
+    }
+
+    /// <summary>Tries to raise a skill (as a hit would) and says whether it went up.</summary>
+    [TestHook("trainer.raiseSkill")]
+    private static string RaiseSkill(string skill = "Swords")
+    {
+        var p = Player.m_localPlayer ?? throw new InvalidOperationException("no player");
+        var before = Config.ArenaRules.SkillsBlocked;
+        p.RaiseSkill((Skills.SkillType)Enum.Parse(typeof(Skills.SkillType), skill, true), 5f);
+        return Say($"skillBlocked={Config.ArenaRules.SkillsBlocked > before} inArena={ArenaSession.InArena(p)}");
+    }
+
+    /// <summary>Presses E on a Trainer (stones or arena) as the local player: whether his menu opened.</summary>
+    [TestHook("trainer.talk")]
+    private static string Talk(string where = "stones")
+    {
+        TrainerMenu.Close();
+        var t = ArenaTrainer.Instances.FirstOrDefault(x => x != null && x.InArena == where.Equals("arena", StringComparison.OrdinalIgnoreCase))
+                ?? throw new InvalidOperationException($"no {where} trainer");
+        t.GetComponent<TrainerTalk>().Interact(Player.m_localPlayer, false, false);
+        var open = TrainerMenu.IsOpen;
+        TrainerMenu.Close();
+        return Say($"menuOpen={open}");
+    }
+
+    /// <summary>How many Trainers stand at the stones and in the arena.</summary>
+    [TestHook("trainer.trainers")]
+    private static string Trainers() =>
+        Say($"stones={ArenaTrainer.Instances.Count(t => t != null && !t.InArena)} arena={ArenaTrainer.Instances.Count(t => t != null && t.InArena)}");
+
+    /// <summary>The combo timing windows in force (ComboTiming).</summary>
+    [TestHook("trainer.comboWindows")]
+    private static string ComboWindows()
+    {
+        var (perfect, good) = Config.TrainerSettings.ComboWindows();
+        return Say($"perfect={perfect:0.00} good={good:0.00}");
+    }
+
+    /// <summary>Completes a mission (as earning it would): whether it counted.</summary>
+    [TestHook("trainer.completeMission")]
+    private static string CompleteMission(string id = "first_win")
+    {
+        var p = Player.m_localPlayer ?? throw new InvalidOperationException("no player");
+        Missions.Complete(p, id);
+        return Say($"done={Missions.IsDone(p, id)}");
+    }
+
+    /// <summary>Forgets a mission (tests put the character back).</summary>
+    [TestHook("trainer.forgetMission")]
+    private static string ForgetMission(string id = "first_win")
+    {
+        var p = Player.m_localPlayer ?? throw new InvalidOperationException("no player");
+        var left = Missions.Done(p).Where(x => x != id).ToList();
+        p.m_customData["DCT_Missions"] = string.Join(",", left);
+        return Say($"done={Missions.IsDone(p, id)}");
+    }
+
+    [TestHook("trainer.clearCalls")]
+    private static string ClearCalls() { DrakesCombatTrainer.Libs.UI.DrakeJudgment.Clear(); return Say("cleared"); }
+
+    /// <summary>A skill's level; with set >= 0 it is set first (and No skill drain removed, so a death can cost skill).</summary>
+    [TestHook("trainer.skill")]
+    private static string Skill(string skill = "Swords", float set = -1f)
+    {
+        var p = Player.m_localPlayer ?? throw new InvalidOperationException("no player");
+        if (set >= 0f)
+        {
+            p.GetSkills().CheatResetSkill(skill);
+            if (set > 0f) p.GetSkills().CheatRaiseSkill(skill, set, false);
+            HarmonyLib.AccessTools.Method(typeof(Player), "ClearHardDeath")?.Invoke(p, null);   // No skill drain over
+        }
+        var type = (Skills.SkillType)Enum.Parse(typeof(Skills.SkillType), skill, true);
+        return Say($"level={p.GetSkills().GetSkillLevel(type):0.0}");
+    }
+
+    /// <summary>Where you are after a death, and the death counters.</summary>
+    [TestHook("trainer.afterDeath")]
+    private static string AfterDeath()
+    {
+        var p = Player.m_localPlayer ?? throw new InvalidOperationException("no player");
+        return Say($"inArena={ArenaSession.InArena(p)} realDeaths={ArenaSession.RealDeaths} skillLosses={ArenaSession.SkillLosses} " +
+                   $"practiceDeaths={ArenaSession.PracticeDeaths} health={p.GetHealth() / p.GetMaxHealth():0.00} rental={RentalLayer.Active} " +
+                   $"softDeath={p.GetSEMan().HaveStatusEffect("SoftDeath".GetStableHashCode())}");
+    }
+
+    [TestHook("trainer.pvp")]
+    private static string Pvp(string set = "")
+    {
+        var p = Player.m_localPlayer ?? throw new InvalidOperationException("no player");
+        if (set.Length > 0) p.SetPVP(bool.Parse(set));
+        return Say($"pvp={p.IsPVPEnabled()} inArena={ArenaSession.InArena(p)}");
+    }
+
+    // ---- countdown, spar limits, guard rolls ----------------------------------------------------------------------------
+    /// <summary>Starts the fight set up on the setup screen as its FIGHT! button does (with the countdown).</summary>
+    [TestHook("trainer.startSetup")]
+    private static string StartSetup()
+    {
+        var t = ArenaTrainer.Instances.FirstOrDefault(x => x != null && x.InArena) ?? throw new InvalidOperationException("no arena trainer");
+        FightSetup.Normalise(Player.m_localPlayer);
+        FightSetup.Start(FightSetup.Current, t);
+        return Say($"countingDown={ArenaSession.CountingDown} foes={ArenaSession.Foes.Count} fight={ArenaSession.FightRunning}");
+    }
+
+    [TestHook("trainer.fightState")]
+    private static string FightState() =>
+        Say($"countingDown={ArenaSession.CountingDown} foes={ArenaSession.Foes.Count} fight={ArenaSession.FightRunning} sparring={ArenaSession.SparringTrainer != null}");
+
+    /// <summary>The menu the Trainer showed last (its buttons).</summary>
+    [TestHook("trainer.menuLabels")]
+    private static string MenuLabels() => Say($"open={TrainerMenu.IsOpen} labels=[{string.Join("|", TrainerMenu.LastLabels)}]");
+
+    /// <summary>Makes the arena Trainer's spar look <paramref name="minutes"/> old (MaxSparMinutes).</summary>
+    [TestHook("trainer.ageSpar")]
+    private static string AgeSpar(float minutes)
+    {
+        var t = ArenaTrainer.Instances.FirstOrDefault(x => x != null && x.InArena) ?? throw new InvalidOperationException("no arena trainer");
+        t.BackdateSpar(minutes);
+        return Say($"aged {minutes} min");
+    }
+
+    /// <summary>A spar left on the Trainer's ZDO by a session that's gone (what a relog mid-fight leaves).</summary>
+    [TestHook("trainer.leftoverSpar")]
+    private static string LeftoverSpar()
+    {
+        var t = ArenaTrainer.Instances.FirstOrDefault(x => x != null && x.InArena) ?? throw new InvalidOperationException("no arena trainer");
+        ArenaSession.StopFight();
+        t.SetSparring(Player.m_localPlayer);                    // marked, but no session of ours holds it
+        return Say($"sparring={t.SparringWith != 0L} ours={ArenaSession.SparringTrainer == t}");
+    }
+
+    /// <summary>Guard up, then a roll (block + jump) at made-up times, in an armed combo: how the step was read.</summary>
+    [TestHook("trainer.guardRoll")]
+    private static string GuardRoll(string combo = "roll_in", float lead = 0.15f)
+    {
+        var c = Combos.BuiltIns.First(x => x.Id == combo);
+        ComboJudge.Arm(c);
+        var t = Time.time;
+        ComboJudge.SimulateGuardRoll(t, t + lead);
+        var steps = ComboJudge.CurrentSteps;
+        var r = $"steps={steps.Count} moves=[{string.Join(",", steps.Select(x => $"{x.Did}:{x.Call}"))}] guardRolls={ComboJudge.GuardRolls}";
+        ComboJudge.Stop();
+        return Say(r);
+    }
 }

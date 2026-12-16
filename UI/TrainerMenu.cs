@@ -76,6 +76,16 @@ internal static class TrainerMenu
         Show(ArenaTrainer.DisplayName, "What'll it be?", actions);
     }
 
+    /// <summary>E on him mid-spar (or mid combo practice): "Yeah?" Stop, go home, or carry on.</summary>
+    public static void OpenSparring(ArenaTrainer t)
+    {
+        var actions = new List<DrakeMenuAction>();
+        if (ArenaSession.ComboPracticing) actions.Add(new("Stop combo practice", Do(() => { ArenaSession.EndCombo(); t.Say("Good work. Back to my post."); })));
+        else actions.Add(new("Stop the fight", Do(() => { ArenaSession.StopFight(); t.SetSparring(null); t.Say("Fine. Catch your breath."); })));
+        actions.Add(new("Take me home", Do(ArenaSession.GoHome)));
+        Show(ArenaTrainer.DisplayName, "Yeah?", actions, "Keep going");
+    }
+
     /// <summary>After a practice death: again, something else, or home.</summary>
     public static void OpenAfterDeath(ArenaTrainer t)
     {

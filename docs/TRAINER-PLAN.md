@@ -291,3 +291,14 @@ The user's call for 0.1.0: the Trainer requires neither Libs nor Jotunn, and nee
 - ~~One private pit per player or one shared arena?~~ Decided 2026-12-08: **one shared pit for now**; private pits are out of scope until multiplayer is worked out.
 - The trainer's name (placeholder "the Trainer").
 - Bring-your-own-gear in the arena: can it be damaged (durability) or not?
+
+## Future (pinned, not started)
+
+Goal throughout: never change the vanilla experience or spoil progression for anyone who doesn't want it; let veterans
+practice freely on a new world if they choose.
+
+- **Admin guided access (events).** Admins get a control panel in place of the Trainer's menu: they control a portal or
+  the way into the arena for their own events, spawn the monsters, and switch "real mode" on for the event (real deaths,
+  real drops). Players in the event only get what the admin opens.
+- **Custom drops / loot tables.** For drops, creature-level loot and similar mods (CLLC-style): let those mods (or the
+  server) give arena monsters custom drops or their own loot tables, instead of only "normal drops" or "none".

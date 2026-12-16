@@ -31,6 +31,7 @@ internal static class FightResults
     public static void Show(Coach.FightScore f, Action? after)
     {
         _window?.CloseSilent();
+        if (!Config.TrainerSettings.ShowResultsCard.Value) { after?.Invoke(); return; }
         var w = new UkWindow("dct_fight_results", 520, UkWindow.DialogLayer, dim: true, draggable: false);
         _window = w;
         w.SetHeader(f.Won ? "Victory!" : "Down, but not out", f.Label);

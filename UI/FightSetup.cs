@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DrakesCombatTrainer.Config;
 using DrakesCombatTrainer.Libs.UI.Toolkit;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -80,11 +81,23 @@ internal static class FightSetup
         var biomes = ArenaFoes.Open(p);
         var biome = biomes.FirstOrDefault(b => b.Name == s.Biome) ?? biomes.Last();
         s.Biome = biome.Name;
-        var foes = biome.Foes.Where(f => ZNetScene.instance == null || ZNetScene.instance.GetPrefab(f.Prefab) != null).ToList();
+        var foes = Choices(biome, p);
         if (foes.Count > 0 && foes.All(f => f.Prefab != s.Monster)) { s.Monster = foes[0].Prefab; s.MonsterLabel = foes[0].Label; }
-        if (FighterProfile.All.All(f => f.Name != s.Difficulty)) s.Difficulty = "Fighter";
-        s.Count = Mathf.Clamp(s.Count, 1, 5);
-        s.Stars = Mathf.Clamp(s.Stars, 0, 2);
+        var diffs = TrainerSettings.Difficulties().ToList();
+        if (diffs.All(f => f.Name != s.Difficulty)) s.Difficulty = diffs.FirstOrDefault(f => f.Name == "Fighter")?.Name ?? diffs[0].Name;
+        var boss = ArenaFoes.IsBoss(s.Monster);
+        s.Count = Mathf.Clamp(s.Count, 1, boss ? 1 : TrainerSettings.MaxMonstersPerFight.Value);
+        s.Stars = Mathf.Clamp(s.Stars, 0, boss ? 0 : TrainerSettings.MaxMonsterStars.Value);
+        if (!TrainerSettings.AllowBorrowedGear.Value) s.Borrow = false;
+    }
+
+    /// <summary>What you may pick in a biome: its monsters the game has, then its boss once open.</summary>
+    public static List<(string Prefab, string Label, bool Boss)> Choices(ArenaFoes.Biome biome, Player? p)
+    {
+        bool Has(string prefab) => ZNetScene.instance == null || ZNetScene.instance.GetPrefab(prefab) != null;
+        var list = biome.Foes.Where(f => Has(f.Prefab)).Select(f => (f.Prefab, f.Label, false)).ToList();
+        list.AddRange(biome.Bosses.Where(b => Has(b.Prefab) && ArenaFoes.BossOpen(b, p)).Select(b => (b.Prefab, b.Label, true)));
+        return list;
     }
 
     // ---- the page --------------------------------------------------------------------------------------------------------
@@ -110,6 +123,12 @@ internal static class FightSetup
 
         // you
         w.Body.Add(Heading("Your gear"));
+        if (!TrainerSettings.AllowBorrowedGear.Value)
+        {
+            w.Body.Add(Note("Bring your own: this server doesn't lend gear. You fight in what you're wearing."));
+            if (RentalLayer.Active) w.Body.Add(Note($"You're wearing borrowed {RentalLayer.SetLabel}: it goes back before the fight."));
+            return;
+        }
         var mode = new UkSegmented("My own gear", "Borrow gear");
         mode.SetIndex(s.Borrow ? 1 : 0);
         mode.Changed = i => Set(() => s.Borrow = i == 1);
@@ -125,7 +144,8 @@ internal static class FightSetup
                 kinds.Add(Tile(k, RentalSets.Icon(first), s.Kind == k, () => Set(() => s.Kind = k), 104, 44));
             }
             w.Body.Add(kinds);
-            w.Body.Add(KitRow(RentalSets.ForEra(s.GearEra, s.Kind), "Plus the era's armour and three meals. It all stays in the arena."));
+            w.Body.Add(KitRow(RentalSets.ForEra(s.GearEra, s.Kind), TrainerSettings.BorrowFood.Value
+                ? "Plus the era's armour and three meals. It all stays in the arena." : "Plus the era's armour (bring your own food). It all stays in the arena."));
         }
         else if (RentalLayer.Active)
             w.Body.Add(Note($"You're wearing borrowed {RentalLayer.SetLabel}: fighting in your own gear gives it back first."));
@@ -134,7 +154,7 @@ internal static class FightSetup
     private static void FighterSection(Player? p, State s, VisualElement body)
     {
         body.Add(Heading("Difficulty"));
-        var names = FighterProfile.All.Select(f => f.Name).ToArray();
+        var names = TrainerSettings.Difficulties().Select(f => f.Name).ToArray();
         var diff = new UkSegmented(names);
         diff.SetIndex(Array.IndexOf(names, s.Difficulty));
         diff.Changed = i => Set(() => s.Difficulty = names[i]);
@@ -160,28 +180,35 @@ internal static class FightSetup
         var biome = ArenaFoes.Biomes.First(b => b.Name == s.Biome);
         var grid = new VisualElement().Row();
         grid.style.flexWrap = Wrap.Wrap;
-        foreach (var (prefab, label) in biome.Foes)
-        {
-            if (ZNetScene.instance != null && ZNetScene.instance.GetPrefab(prefab) == null) continue;
-            grid.Add(Tile(label, RentalSets.Icon(TrophyFor(prefab)), s.Monster == prefab, () => Set(() => { s.Monster = prefab; s.MonsterLabel = label; }), 104, 48));
-        }
+        foreach (var (prefab, label, boss) in Choices(biome, p))
+            grid.Add(Tile(boss ? $"★ {label}" : label, RentalSets.Icon(TrophyFor(prefab)), s.Monster == prefab, () => Set(() => { s.Monster = prefab; s.MonsterLabel = label; }), 104, 48));
         body.Add(grid);
+        if (ArenaFoes.IsBoss(s.Monster))
+        {
+            body.Add(Note(TrainerSettings.BossKillCredit.Value
+                ? $"{s.MonsterLabel}, one at a time. A kill here counts like the real thing."
+                : $"{s.MonsterLabel}, one at a time. A practice kill: no key, no trophy, no kill record."));
+            return;
+        }
 
         var row = new VisualElement().Row();
         row.style.marginTop = 6;
         row.Add(Label("How many", 16));
-        var count = new UkStepper(1, 5, s.Count);
+        var count = new UkStepper(1, TrainerSettings.MaxMonstersPerFight.Value, s.Count);
         count.Changed = v => s.Count = v;                     // no rebuild: the stepper shows its own value
         count.Root.style.marginLeft = 10;
         count.Root.style.marginRight = 30;
         row.Add(count.Root);
-        row.Add(Label("Stars", 16));
-        var stars = new UkSegmented("None", "★", "★★");
-        stars.SetIndex(s.Stars);
-        stars.Changed = i => s.Stars = i;
-        stars.Root.style.marginLeft = 10;
-        stars.Root.style.width = 260;                  // a segmented control in a row needs a width, or it squeezes to one letter
-        row.Add(stars.Root);
+        if (TrainerSettings.MaxMonsterStars.Value > 0)
+        {
+            row.Add(Label("Stars", 16));
+            var stars = new UkSegmented(new[] { "None", "★", "★★" }.Take(TrainerSettings.MaxMonsterStars.Value + 1).ToArray());
+            stars.SetIndex(s.Stars);
+            stars.Changed = i => s.Stars = i;
+            stars.Root.style.marginLeft = 10;
+            stars.Root.style.width = 260;              // a segmented control in a row needs a width, or it squeezes to one letter
+            row.Add(stars.Root);
+        }
         body.Add(row);
     }
 
@@ -278,6 +305,23 @@ internal static class FightSetup
         "Charred_Melee" => "TrophyCharredMelee",
         "BlobLava" => "TrophyBlob",
         "Greyling" => "TrophyGreydwarf",
+        "gd_king" => "TrophyTheElder",
+        "GoblinKing" => "TrophyGoblinKing",
+        "Bonemass" => "TrophyBonemass",
+        "Skeleton_Poison" => "TrophySkeletonPoison",
+        "Draugr_Ranged" => "TrophyDraugr",
+        "BlobElite" => "TrophyBlob",
+        "GoblinArcher" => "TrophyGoblin",
+        "GoblinBrute" => "TrophyGoblinBrute",
+        "Charred_Archer" => "TrophyCharredArcher",
+        "Charred_Mage" => "TrophyCharredMage",
+        "Charred_Twitcher" => "TrophyCharredMelee",
+        "SeekerBrute" => "TrophySeekerBrute",
+        "DvergerMage" => "TrophyDvergr",
+        "Unbjorn" => "TrophyBjornUndead",
+        "Dragon" => "TrophyDragonQueen",
+        "Bat" => "TrophyHatchling",              // no trophy of its own
+        "SeekerBrood" => "TrophySeeker",         // no trophy of its own
         _ => "Trophy" + prefab,
     };
 
@@ -301,7 +345,8 @@ internal static class FightSetup
         Start(s, _trainer);
     }
 
-    public static void Start(State s, ArenaTrainer trainer)
+    /// <summary>Starts the fight after the countdown (FightCountdown).</summary>
+    public static void Start(State s, ArenaTrainer trainer) => ArenaSession.WithCountdown(() =>
     {
         switch (s.Who)
         {
@@ -309,5 +354,5 @@ internal static class FightSetup
             case Opponent.Bjorn: ArenaSession.FightBjorn(s.Difficulty, s.TheirEra); trainer.Say("Here he comes!"); break;
             default: ArenaSession.FightMonsters(s.Monster, s.MonsterLabel, s.Count, s.Stars); trainer.Say("Here they come!"); break;
         }
-    }
+    });
 }

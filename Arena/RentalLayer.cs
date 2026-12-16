@@ -37,6 +37,7 @@ internal static class RentalLayer
     private static Inventory? _temp;
     private static List<ItemDrop.ItemData> _realEquipped = new();
     private static IList? _realFoods;
+    private static bool _foodsKept;
     private static float _startedAt;
     public static string SessionId { get; private set; } = "";
     public static string SetLabel { get; private set; } = "";
@@ -66,7 +67,8 @@ internal static class RentalLayer
         p.UnequipAllItems();                               // proper unequip (set effects, visuals); we re-equip on the way out
         _temp = new Inventory("Borrowed", null, _real.GetWidth(), _real.GetHeight()) { m_onChanged = _real.m_onChanged };
         InventoryField.SetValue(p, _temp);
-        FoodsField.SetValue(p, Activator.CreateInstance(_realFoods.GetType()));
+        _foodsKept = !Config.TrainerSettings.BorrowFood.Value;           // off: you keep (and use up) your own meals
+        if (!_foodsKept) FoodsField.SetValue(p, Activator.CreateInstance(_realFoods.GetType()));
 
         foreach (var item in set.Items)
         {
@@ -75,7 +77,7 @@ internal static class RentalLayer
             if (!_temp.AddItem(data)) continue;
             if (item.Equip) p.EquipItem(data, false);
         }
-        foreach (var meal in set.Meals)
+        foreach (var meal in _foodsKept ? new System.Collections.Generic.List<string>() : set.Meals)
         {
             var food = Make(meal, 1, 1);
             if (food != null) p.EatFood(food);
@@ -96,7 +98,7 @@ internal static class RentalLayer
         InventoryField.SetValue(p, _real);
         // real foods: what was left when you went in, less the time you spent inside (no free food time)
         var elapsed = Time.time - _startedAt;
-        foreach (var f in _realFoods!.Cast<object>())
+        foreach (var f in _foodsKept ? Enumerable.Empty<object>() : _realFoods!.Cast<object>())
         {
             var t = AccessTools.Field(f.GetType(), "m_time");
             if (t != null) t.SetValue(f, Math.Max(0f, (float)t.GetValue(f) - elapsed));

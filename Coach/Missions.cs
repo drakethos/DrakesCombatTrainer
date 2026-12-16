@@ -43,6 +43,7 @@ internal static class Missions
 
     public static void Complete(Player p, string id)
     {
+        if (!Config.TrainerSettings.Missions.Value) return;
         var done = Done(p);
         if (!done.Add(id)) return;
         p.m_customData[Key] = string.Join(",", done);

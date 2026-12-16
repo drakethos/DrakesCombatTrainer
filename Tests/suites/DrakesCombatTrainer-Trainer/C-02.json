@@ -1,0 +1,127 @@
+{
+  "name": "C-02 Settings: no borrowed gear (BYOB), borrowed food",
+  "description": "With AllowBorrowedGear off the Trainer lends nothing; on (the default) he does. BorrowFood on gives the era's meals; off leaves your own meals on you.",
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow",
+      "contains": "went=True",
+      "stop": true
+    },
+    {
+      "do": "wait",
+      "seconds": 6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "AllowBorrowedGear",
+        "value": "false"
+      },
+      "contains": "AllowBorrowedGear="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.borrow",
+      "args": {
+        "kind": "Sword"
+      },
+      "contains": "borrowed=False",
+      "label": "BYOB: nothing to borrow"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.unlocks",
+      "contains": "borrow=False"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "AllowBorrowedGear",
+        "value": "true"
+      },
+      "contains": "AllowBorrowedGear="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.clearFoods"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.borrow",
+      "args": {
+        "kind": "Sword"
+      },
+      "contains": "borrowed=True"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foods",
+      "regex": ".*foods=\\[[^\\]]*Raspberry[^\\]]*\\].*",
+      "label": "BorrowFood on (default): the era's meals come with the gear"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.giveBack"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.clearFoods"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.eatFood",
+      "args": {
+        "prefab": "CookedMeat"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "BorrowFood",
+        "value": "false"
+      },
+      "contains": "BorrowFood="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.borrow",
+      "args": {
+        "kind": "Sword"
+      },
+      "contains": "borrowed=True",
+      "label": "borrowing allowed again"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foods",
+      "contains": "CookedMeat",
+      "label": "BorrowFood off: your own meal stays on you"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.giveBack"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    }
+  ]
+}

@@ -35,7 +35,7 @@ internal sealed class ArenaSession : MonoBehaviour
     public static bool Borrow(string kind)
     {
         var p = Player.m_localPlayer;
-        if (p == null || !InArena(p)) return false;
+        if (p == null || !InArena(p) || !Config.TrainerSettings.AllowBorrowedGear.Value) return false;
         StopFight();
         return RentalLayer.Begin(p, RentalSets.For(p, kind));
     }
@@ -44,7 +44,7 @@ internal sealed class ArenaSession : MonoBehaviour
     public static bool BorrowSet(RentalSets.Set set)
     {
         var p = Player.m_localPlayer;
-        if (p == null || !InArena(p)) return false;
+        if (p == null || !InArena(p) || !Config.TrainerSettings.AllowBorrowedGear.Value) return false;
         StopFight();
         return RentalLayer.Begin(p, set);
     }
@@ -75,6 +75,7 @@ internal sealed class ArenaSession : MonoBehaviour
     }
 
     public static bool FightRunning => _fightRunning;
+    private static float _nextSparCheck;
     public static int Escapes;
     private static float _nextPutBack;
 
@@ -191,6 +192,9 @@ internal sealed class ArenaSession : MonoBehaviour
         var centre = p != null ? Centre(p) : null;
         var prefab = ZNetScene.instance != null ? ZNetScene.instance.GetPrefab(prefabName) : null;
         if (p == null || centre == null || prefab == null) return;
+        var boss = ArenaFoes.IsBoss(prefabName);                    // a boss: one at a time, no stars
+        count = Mathf.Clamp(count, 1, boss ? 1 : Config.TrainerSettings.MaxMonstersPerFight.Value);
+        stars = Mathf.Clamp(stars, 0, boss ? 0 : Config.TrainerSettings.MaxMonsterStars.Value);
         StopFight();
         var spot = ArenaPlace.FoeSpot(centre.Value);
         for (var i = 0; i < count; i++)
@@ -207,10 +211,11 @@ internal sealed class ArenaSession : MonoBehaviour
         Begin(what, () => FightMonsters(prefabName, label, count, stars));
     }
 
-    /// <summary>Fearless and already hunting you; no loot.</summary>
+    /// <summary>Fearless and already hunting you; no loot unless MonstersDropLoot; marked as an arena foe (kill credit).</summary>
     private static void Prepare(Character c, Player target)
     {
-        if (c.GetComponent<CharacterDrop>() is { } drop) drop.m_drops.Clear();
+        if (!Config.TrainerSettings.MonstersDropLoot.Value && c.GetComponent<CharacterDrop>() is { } drop) drop.m_drops.Clear();
+        Config.ArenaRules.MarkFoe(c);
         var ai = c.GetComponent<BaseAI>();
         if (ai == null) return;
         ai.m_afraidOfFire = false;
@@ -292,11 +297,46 @@ internal sealed class ArenaSession : MonoBehaviour
         TrainerPlugin.Log.LogInfo($"Arena: fight starts: {label}.");
     }
 
-    public static void TryAgain() => _lastFight?.Invoke();
+    public static void TryAgain() { if (_lastFight is { } again) WithCountdown(again); }
+
+    // ---- 3, 2, 1, FIGHT! ----------------------------------------------------------------------------------------------
+    private static Coroutine? _countdown;
+    public static bool CountingDown => _countdown != null;
+
+    /// <summary>
+    /// Counts down (FightCountdown seconds; 0 = none) and then starts the fight: monsters spawn and the Trainer squares up
+    /// on FIGHT!, not before. Stopping or going home cancels it.
+    /// </summary>
+    public static void WithCountdown(Action start)
+    {
+        CancelCountdown();
+        var seconds = Config.TrainerSettings.FightCountdown.Value;
+        if (seconds <= 0 || Instance == null) { start(); return; }
+        _countdown = Instance.StartCoroutine(CountDown(seconds, start));
+    }
+
+    private static IEnumerator CountDown(int seconds, Action start)
+    {
+        for (var n = seconds; n > 0; n--)
+        {
+            Libs.UI.DrakeJudgment.Show(n.ToString(), new Color(1f, 0.85f, 0.35f), n == seconds ? "Get ready" : null, 0, 0.9f, 96f);
+            yield return new WaitForSeconds(1f);
+        }
+        _countdown = null;
+        Libs.UI.DrakeJudgment.Show("FIGHT!", new Color(1f, 0.4f, 0.25f), null, 0, 0.9f, 96f);
+        start();
+    }
+
+    private static void CancelCountdown()
+    {
+        if (_countdown != null && Instance != null) Instance.StopCoroutine(_countdown);
+        _countdown = null;
+    }
 
     /// <param name="abandonCoach">false when the fight is about to be graded (a practice death).</param>
     public static void StopFight(bool abandonCoach = true)
     {
+        CancelCountdown();
         if (abandonCoach) Coach.Abandon();
         if (ComboJudge.Mode != ComboJudge.State.Off) ComboJudge.Stop();
         foreach (var f in Foes.ToList())
@@ -386,6 +426,7 @@ internal sealed class ArenaSession : MonoBehaviour
     {
         if (_inPracticeDeath) { p.SetHealth(Mathf.Max(p.GetHealth(), 1f)); return; }
         _inPracticeDeath = true;
+        if (Config.TrainerSettings.RealDeath.Value) { RealDeath(p); return; }
         PracticeDeaths++;
         p.SetHealth(1f);
         TrainerPlugin.Log.LogInfo($"Arena: practice death ({LastFightLabel}).");
@@ -414,6 +455,73 @@ internal sealed class ArenaSession : MonoBehaviour
     }
 
     public static bool InPracticeDeath => _inPracticeDeath;
+
+    // ---- real death (RealDeath) ---------------------------------------------------------------------------------------
+    public static int RealDeaths, SkillLosses;
+    private static readonly MethodInfo? HardDeath = AccessTools.Method(typeof(Player), "HardDeath");
+    private static readonly System.Reflection.FieldInfo? TimeSinceDeath = AccessTools.Field(typeof(Player), "m_timeSinceDeath");
+
+    /// <summary>
+    /// A death that counts: skill loss exactly as the game does it (DeathSkillLoss): only after the last death's No skill
+    /// drain has run out, all skills gone under the "skills reset on death" world modifier, and the No skill drain timer
+    /// starts again. Then you wake up at the stones or at the arena's entrance (DeathRespawn). No tombstone: your own gear
+    /// always comes back.
+    /// </summary>
+    private static void RealDeath(Player p)
+    {
+        RealDeaths++;
+        p.SetHealth(1f);
+        if (Config.TrainerSettings.DeathSkillLoss.Value)
+        {
+            if (HardDeath == null || (bool)HardDeath.Invoke(p, null))
+            {
+                if (SkillsResetOnDeath()) p.GetSkills().Clear();
+                else p.GetSkills().OnDeath();
+                SkillLosses++;
+            }
+            TimeSinceDeath?.SetValue(p, 0f);                         // No skill drain, as after any death
+        }
+        TrainerPlugin.Log.LogInfo($"Arena: real death ({LastFightLabel}); wakes at {Config.TrainerSettings.DeathRespawnAt.Value}, skill loss={Config.TrainerSettings.DeathSkillLoss.Value}.");
+        Instance?.StartCoroutine(WakeUp(p));
+    }
+
+    private static IEnumerator WakeUp(Player p)
+    {
+        StopFight();
+        var t = ArenaTrainer.Nearest(p.transform.position);
+        if (t != null) t.Say("That one counted. Up you get.");
+        yield return new WaitForSeconds(1.5f);
+        if (p != null)
+        {
+            p.SetHealth(p.GetMaxHealth());
+            if (Config.TrainerSettings.DeathRespawnAt.Value == Config.DeathRespawn.Stones) GoHome();
+            else if (Centre(p) is { } c)
+            {
+                var back = ArenaPlace.Arrival(c);
+                p.transform.position = back;
+                if (p.GetComponent<Rigidbody>() is { } body) { body.position = back; body.velocity = Vector3.zero; }
+                Physics.SyncTransforms();
+            }
+        }
+        _inPracticeDeath = false;
+    }
+
+    private static bool SkillsResetOnDeath()
+    {
+        try { return ZoneSystem.instance != null && ZoneSystem.instance.GetGlobalKey((GlobalKeys)Enum.Parse(typeof(GlobalKeys), "DeathSkillsReset")); }
+        catch { return false; }                                      // a game without that world modifier
+    }
+
+    // ---- PvP in the arena (ArenaPvp) ------------------------------------------------------------------------------------
+    private static bool _pvpForced, _pvpWas;
+
+    private static void UpdatePvp(Player p, bool inside)
+    {
+        var want = inside && Config.TrainerSettings.ArenaPvp.Value;
+        if (want && !_pvpForced) { _pvpWas = p.IsPVPEnabled(); _pvpForced = true; p.SetPVP(true); }
+        else if (want && !p.IsPVPEnabled()) p.SetPVP(true);
+        else if (!want && _pvpForced) { _pvpForced = false; p.SetPVP(_pvpWas); }
+    }
 
     // ---- teleports that never finish ------------------------------------------------------------------------------
     // The game ends a teleport only once every network object in the target zone has an instance (ZNetScene.IsAreaReady).
@@ -469,6 +577,12 @@ internal sealed class ArenaSession : MonoBehaviour
         var p = Player.m_localPlayer;
         if (p == null) return;
         UnstickTeleport(p);
+        if (Time.time >= _nextSparCheck)                       // a Trainer stuck in a spar nobody is in (or too long) lets go
+        {
+            _nextSparCheck = Time.time + 2f;
+            foreach (var t in ArenaTrainer.Instances.ToList())
+                if (t != null && t.SparringWith != 0L && t.GetComponent<ZNetView>() is { } nv && nv.IsValid() && nv.IsOwner()) t.ClearStaleSpar(p);
+        }
         var centre = Centre(p);
         if (centre == null) return;
 
@@ -500,6 +614,8 @@ internal sealed class ArenaSession : MonoBehaviour
             if (Foes.Count == 0 && SparringTrainer == null && !_inPracticeDeath) Won(p);
         }
 
+        if (!p.IsTeleporting()) UpdatePvp(p, InArena(p));
+
         // left the arena some other way (teleported out, another mod): end the fight, give the borrowed gear back
         if (!InArena(p) && !p.IsTeleporting())
         {
@@ -516,6 +632,8 @@ internal sealed class ArenaSession : MonoBehaviour
     internal static void OnLocalSpawned(Player p)
     {
         RentalLayer.Discard("new character spawned");     // a layer from before belongs to a player that no longer exists
+        foreach (var t in ArenaTrainer.Instances.ToList())  // a spar from before (quit mid-fight) would lock him up
+            if (t != null) t.ClearStaleSpar(p);
         if (p.transform.position.y < ArenaPlace.InteriorY) return;
         var centre = ArenaPlace.SavedCentre(p);
         // high up but not over our arena: a vanilla dungeon interior (or another mod's): not ours to touch

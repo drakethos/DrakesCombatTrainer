@@ -1,0 +1,168 @@
+{
+  "name": "C-03 Settings: loot, skill gain, monster kill credit, fight limits",
+  "description": "Arena foes drop nothing unless MonstersDropLoot; BlockSkillGain stops skill gain in the arena; MonsterKillCredit off means an arena kill counts in no stats; MaxMonstersPerFight and MaxMonsterStars cap a fight.",
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow",
+      "contains": "went=True",
+      "stop": true
+    },
+    {
+      "do": "wait",
+      "seconds": 6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.toughen"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fight",
+      "args": {
+        "prefab": "Boar"
+      },
+      "regex": ".*arenaFoe=True drops=0.*",
+      "label": "default: marked as an arena foe, no loot"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.credit",
+      "regex": ".*blocked=[1-9]\\d* given=0.*",
+      "label": "MonsterKillCredit off: the kill counted for nothing"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "MonstersDropLoot",
+        "value": "true"
+      },
+      "contains": "MonstersDropLoot="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fight",
+      "args": {
+        "prefab": "Boar"
+      },
+      "regex": ".*drops=[1-9].*",
+      "label": "MonstersDropLoot on: it keeps its loot"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "MonsterKillCredit",
+        "value": "true"
+      },
+      "contains": "MonsterKillCredit="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.credit",
+      "regex": ".*given=[1-9].*",
+      "label": "MonsterKillCredit on: the kill counts"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.raiseSkill",
+      "contains": "skillBlocked=False inArena=True",
+      "label": "skills rise by default"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "BlockSkillGain",
+        "value": "true"
+      },
+      "contains": "BlockSkillGain="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.raiseSkill",
+      "contains": "skillBlocked=True inArena=True",
+      "label": "BlockSkillGain: no skill gain in the arena"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "MaxMonstersPerFight",
+        "value": "3"
+      },
+      "contains": "MaxMonstersPerFight="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "MaxMonsterStars",
+        "value": "1"
+      },
+      "contains": "MaxMonsterStars="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fight",
+      "args": {
+        "prefab": "Boar",
+        "count": 9,
+        "stars": 2
+      },
+      "regex": "foes=3 level=2 .*",
+      "label": "capped at 3 monsters and 1 star"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    }
+  ]
+}

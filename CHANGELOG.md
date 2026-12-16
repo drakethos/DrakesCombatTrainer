@@ -1,5 +1,29 @@
 # DrakesCombatTrainer
 
+## 0.2.0
+
+Settings, server sync, bosses and full rosters. Defaults keep the vanilla experience: nothing in the arena counts for or
+against your real progress, and only what you've reached is open.
+
+- **Settings** (`BepInEx/config/com.drakemods.combattrainer.cfg`), **synced from the server** for everyone who joins and
+  live when the server changes them (built in, no ServerSync):
+  - progression: monster and gear unlocks (BossProgress or AllUnlocked), boss practice (beaten only, or the next boss
+    too), editable biome keys, borrowed gear on or off (off = bring your own), borrowed food;
+  - arena rules: no skill gain, monster loot, kill credit for bosses and for regular monsters (separately), real death
+    (wake at the stones or the arena, with or without skill loss), PvP in the arena, monsters and stars per fight, spar
+    time limit, Trainer difficulties, the Trainer at the stones.
+  - Your own: fight countdown, live calls, results card, missions, combo timing.
+- **Bosses in the arena**: Eikthyr, The Elder, Bonemass, Moder, Yagluth, The Queen and Fader, one at a time, once beaten.
+  By default an arena boss kill gives no world key, no kill stat and no kill record.
+- **Full rosters**: nearly every creature of each biome, the big ones included (Troll, Abomination, Stone Golem, Lox,
+  Gjall, Morgen, Fallen Valkyrie...). Deer are gone: they never fight.
+- **3, 2, 1, FIGHT!** before every fight.
+- Every knife kit comes with the era's shield; Swamp and Ashlands gained a knife kit.
+- Combo practice: a roll from your guard (block + jump) counts as the roll, not a block; the results card points to the
+  Dodge key in Settings > Controls.
+- **Never stuck**: talk to the Trainer mid-spar (stop, go home, keep going). A spar ends by itself after MaxSparMinutes,
+  when its player has left the arena, or when it was left over from a relog or crash (which used to lock him up).
+
 ## 0.1.1
 
 - Fully standalone: Drakes Forge Runtime is no longer needed. The Trainer and the Training Bjorn are built inside the mod.

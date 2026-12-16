@@ -69,7 +69,13 @@ internal sealed class TrainerSpawner : MonoBehaviour
         stonesPost.y = ZoneSystem.instance.GetGroundHeight(stonesPost);
         var arenaPost = ArenaPlace.TrainerPost(centre);
         LastStatus = $"stones={(atStones != null)} arena={(inArena != null)} at {stones}";
-        Ensure(atStones, prefab, stonesPost, stones, centre);
+        if (Config.TrainerSettings.StonesTrainer.Value) Ensure(atStones, prefab, stonesPost, stones, centre);
+        else if (atStones != null)                                    // turned off: the one at the stones goes
+        {
+            atStones.SetOwner(ZDOMan.GetSessionID());
+            ZDOMan.instance.DestroyZDO(atStones);
+            TrainerPlugin.Log.LogInfo("Trainer at the stones removed (StonesTrainer is off).");
+        }
         Ensure(inArena, prefab, arenaPost, centre, centre);
     }
 

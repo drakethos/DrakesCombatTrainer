@@ -1,0 +1,337 @@
+{
+  "name": "C-06 Settings: biome keys, the stones Trainer, display",
+  "description": "BiomeKeys changes which key opens a biome; StonesTrainer off removes the Trainer at the stones and on brings him back; ShowLiveCalls, ShowResultsCard, Missions and ComboTiming change what you see.",
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setKey",
+      "args": {
+        "key": "defeated_eikthyr"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "BiomeKeys",
+        "value": "Black Forest=defeated_gdking"
+      },
+      "contains": "BiomeKeys="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.unlocks",
+      "contains": "biomes=[Meadows] ",
+      "label": "BiomeKeys: Black Forest now needs The Elder"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "BiomeKeys",
+        "value": "Black Forest=, Swamp=defeated_eikthyr"
+      },
+      "contains": "BiomeKeys="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.unlocks",
+      "regex": ".*biomes=\\[Meadows,Black Forest,Swamp\\].*",
+      "label": "an empty key opens a biome; any key can be used"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.removeKey",
+      "args": {
+        "key": "defeated_eikthyr"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "BiomeKeys",
+        "value": "Black Forest=defeated_eikthyr, Swamp=defeated_gdking, Mountain=defeated_bonemass, Plains=defeated_dragon, Mistlands=defeated_goblinking, Ashlands=defeated_queen"
+      },
+      "contains": "BiomeKeys="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.trainers",
+      "contains": "stones=1",
+      "label": "the Trainer stands at the stones"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.talk",
+      "args": {
+        "where": "stones"
+      },
+      "contains": "menuOpen=True",
+      "label": "his menu opens"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "StonesTrainer",
+        "value": "false"
+      },
+      "contains": "StonesTrainer="
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.trainers",
+      "contains": "stones=0",
+      "label": "StonesTrainer off: no Trainer at the stones"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "StonesTrainer",
+        "value": "true"
+      },
+      "contains": "StonesTrainer="
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.trainers",
+      "contains": "stones=1",
+      "label": "on again: he's back"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.clearCalls"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.coachSay",
+      "args": {
+        "call": "Perfect"
+      },
+      "regex": "shown=\\S+.*",
+      "label": "live calls show by default"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "ShowLiveCalls",
+        "value": "false"
+      },
+      "contains": "ShowLiveCalls="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.clearCalls"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.coachSay",
+      "args": {
+        "call": "Perfect"
+      },
+      "regex": "shown=$",
+      "label": "ShowLiveCalls off: nothing on screen"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.forgetMission",
+      "args": {
+        "id": "first_win"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "Missions",
+        "value": "false"
+      },
+      "contains": "Missions="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.completeMission",
+      "args": {
+        "id": "first_win"
+      },
+      "contains": "done=False",
+      "label": "Missions off: a mission can't be completed"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "Missions",
+        "value": "true"
+      },
+      "contains": "Missions="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.completeMission",
+      "args": {
+        "id": "first_win"
+      },
+      "contains": "done=True",
+      "label": "on: it can"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.forgetMission",
+      "args": {
+        "id": "first_win"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboWindows",
+      "contains": "perfect=0.10 good=0.22",
+      "label": "ComboTiming Normal"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "ComboTiming",
+        "value": "Strict"
+      },
+      "contains": "ComboTiming="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboWindows",
+      "contains": "perfect=0.07 good=0.16",
+      "label": "Strict: tighter"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "ComboTiming",
+        "value": "Relaxed"
+      },
+      "contains": "ComboTiming="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.comboWindows",
+      "contains": "perfect=0.14 good=0.30",
+      "label": "Relaxed: looser"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow",
+      "contains": "went=True",
+      "stop": true
+    },
+    {
+      "do": "wait",
+      "seconds": 6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.toughen"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "ShowResultsCard",
+        "value": "false"
+      },
+      "contains": "ShowResultsCard="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fight",
+      "args": {
+        "prefab": "Boar"
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "trainer.coachState",
+      "contains": "resultsOpen=False",
+      "label": "ShowResultsCard off: no results card after a fight"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "ShowResultsCard",
+        "value": "true"
+      },
+      "contains": "ShowResultsCard="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fight",
+      "args": {
+        "prefab": "Boar"
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "trainer.coachState",
+      "contains": "resultsOpen=True",
+      "label": "on: the card shows"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    }
+  ]
+}

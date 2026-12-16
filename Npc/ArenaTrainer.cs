@@ -24,6 +24,7 @@ public sealed class ArenaTrainer : TrainerBody
     public static readonly Vector3 Build = new(1.12f, 0.86f, 1.12f);
 
     private static readonly int KSparWith = "dct_spar".GetStableHashCode();     // player id he is sparring with (0 = none)
+    private static readonly int KSparSince = "dct_spar_since".GetStableHashCode();   // when it started (world time ticks)
     internal static readonly int KArena = "dct_arena".GetStableHashCode();      // arena centre (written by the server)
     internal static readonly int KPost = "dct_post".GetStableHashCode();        // where he stands
     private static readonly int KLookDone = "dct_look".GetStableHashCode();
@@ -88,12 +89,62 @@ public sealed class ArenaTrainer : TrainerBody
 
     public long SparringWith => m_nview != null && m_nview.IsValid() ? m_nview.GetZDO().GetLong(KSparWith, 0L) : 0L;
 
+    /// <summary>
+    /// Why his spar (or combo-practice stand) should end now, or null: it names you but you hold no spar (left over from a
+    /// relog or crash: the marker lives on his ZDO), its player isn't in the arena any more, or it ran past MaxSparMinutes.
+    /// </summary>
+    public string? SparOverReason(Player? local)
+    {
+        var with = SparringWith;
+        if (with == 0L || m_nview == null || !m_nview.IsValid()) return null;
+        if (local != null && with == local.GetPlayerID())
+        {
+            if (ArenaSession.SparringTrainer != this) return "left over from a session that's gone";
+            if (!ArenaSession.InArena(local)) return "you left the arena";
+        }
+        else
+        {
+            var other = Player.GetAllPlayers().FirstOrDefault(x => x != null && x.GetPlayerID() == with);
+            var centre = ArenaCentre;
+            if (other == null || centre == null || !ArenaPlace.IsInside(other.transform.position, centre.Value)) return "nobody to spar with";
+        }
+        var since = m_nview.GetZDO().GetLong(KSparSince, 0L);
+        if (since > 0L && ZNet.instance != null &&
+            (ZNet.instance.GetTime() - new System.DateTime(since)).TotalMinutes > Config.TrainerSettings.MaxSparMinutes.Value)
+            return "time's up";
+        return null;
+    }
+
+    /// <summary>Tests: makes the spar look <paramref name="minutes"/> old.</summary>
+    internal void BackdateSpar(float minutes)
+    {
+        if (m_nview != null && m_nview.IsValid() && ZNet.instance != null)
+            m_nview.GetZDO().Set(KSparSince, (ZNet.instance.GetTime() - System.TimeSpan.FromMinutes(minutes)).Ticks);
+    }
+
+    /// <summary>Ends his spar if <see cref="SparOverReason"/> says so; true when it did.</summary>
+    public bool ClearStaleSpar(Player? local)
+    {
+        var why = SparOverReason(local);
+        if (why == null) return false;
+        TrainerPlugin.Log.LogInfo($"Trainer: spar with {SparringWith} ended: {why}.");
+        if (local != null && SparringWith == local.GetPlayerID() && ArenaSession.SparringTrainer == this)
+        {
+            ArenaSession.StopFight();
+            if (ArenaSession.ComboPracticing) ArenaSession.EndCombo();
+            Say(why == "time's up" ? "That's enough for one bout. Catch your breath." : "We're done here.");
+        }
+        SetSparring(null);
+        return true;
+    }
+
     /// <summary>The local player starts or ends a spar with him (this client takes ownership to drive him).</summary>
     public void SetSparring(Player? with)
     {
         if (m_nview == null || !m_nview.IsValid()) return;
         if (!m_nview.IsOwner()) m_nview.ClaimOwnership();
         m_nview.GetZDO().Set(KSparWith, with != null ? with.GetPlayerID() : 0L);
+        m_nview.GetZDO().Set(KSparSince, with != null && ZNet.instance != null ? ZNet.instance.GetTime().Ticks : 0L);
         var ai = GetComponent<TrainerAI>();
         ai.m_trainee = with;
         ai.m_mode = with != null ? TrainerAI.Mode.Spar : TrainerAI.Mode.Idle;

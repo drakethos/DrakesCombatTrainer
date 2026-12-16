@@ -212,7 +212,7 @@ internal static class Coach
         }
         LastCall = word;
         CallLog.Add(word);
-        DrakeJudgment.Show(word, color, detail, f?.Combo ?? 0);
+        if (Config.TrainerSettings.ShowLiveCalls.Value) DrakeJudgment.Show(word, color, detail, f?.Combo ?? 0);
         var p = Player.m_localPlayer;
         if (p != null) Missions.OnCall(p, call, f);
         TrainerPlugin.Log.LogInfo($"Coach: {word} ({detail}){(f != null && f.Combo > 1 ? $" x{f.Combo}" : "")}");

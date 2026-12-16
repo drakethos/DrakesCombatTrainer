@@ -39,50 +39,50 @@ internal static class RentalSets
     {
         new() { Biome = "Meadows",
             Weapons = new[] { ("Club and shield", new[] { I("Club"), I("ShieldWood") }), ("Axe and shield", new[] { I("AxeFlint"), I("ShieldWood") }),
-                              ("Spear and shield", new[] { I("SpearFlint"), I("ShieldWood") }), ("Knife", new[] { I("KnifeFlint") }),
+                              ("Spear and shield", new[] { I("SpearFlint"), I("ShieldWood") }), ("Knife and shield", new[] { I("KnifeFlint"), I("ShieldWood") }),
                               ("Bow", new[] { I("Bow"), I("ArrowFlint", 60) }) },
             Armour = new[] { I("ArmorRagsChest"), I("ArmorRagsLegs") },
             Meals = new[] { "CookedMeat", "Raspberry", "Honey" } },
         new() { Biome = "Black Forest",
             Weapons = new[] { ("Sword and shield", new[] { I("SwordBronze"), I("ShieldBronzeBuckler") }), ("Axe and shield", new[] { I("AxeBronze"), I("ShieldBronzeBuckler") }),
                               ("Mace and shield", new[] { I("MaceBronze"), I("ShieldBronzeBuckler") }), ("Spear and shield", new[] { I("SpearBronze"), I("ShieldBronzeBuckler") }),
-                              ("Atgeir", new[] { I("AtgeirBronze") }), ("Knife", new[] { I("KnifeCopper") }), ("Bow", new[] { I("BowFineWood"), I("ArrowBronze", 60) }) },
+                              ("Atgeir", new[] { I("AtgeirBronze") }), ("Knife and shield", new[] { I("KnifeCopper"), I("ShieldBronzeBuckler") }), ("Bow", new[] { I("BowFineWood"), I("ArrowBronze", 60) }) },
             Armour = new[] { I("HelmetBronze"), I("ArmorBronzeChest"), I("ArmorBronzeLegs"), I("CapeDeerHide") },
             Meals = new[] { "DeerStew", "MinceMeatSauce", "QueensJam" } },
         new() { Biome = "Swamp",
             Weapons = new[] { ("Sword and shield", new[] { I("SwordIron"), I("ShieldBanded") }), ("Axe and shield", new[] { I("AxeIron"), I("ShieldBanded") }),
                               ("Mace and shield", new[] { I("MaceIron"), I("ShieldBanded") }), ("Spear and shield", new[] { I("SpearElderbark"), I("ShieldBanded") }),
-                              ("Atgeir", new[] { I("AtgeirIron") }), ("Two-handed axe", new[] { I("Battleaxe") }), ("Bow", new[] { I("BowHuntsman"), I("ArrowIron", 60) }) },
+                              ("Knife and shield", new[] { I("KnifeChitin"), I("ShieldBanded") }), ("Atgeir", new[] { I("AtgeirIron") }), ("Two-handed axe", new[] { I("Battleaxe") }), ("Bow", new[] { I("BowHuntsman"), I("ArrowIron", 60) }) },
             Armour = new[] { I("HelmetIron"), I("ArmorIronChest"), I("ArmorIronLegs"), I("CapeTrollHide") },
             Meals = new[] { "Sausages", "TurnipStew", "BlackSoup" } },
         new() { Biome = "Mountain",
             Weapons = new[] { ("Sword and shield", new[] { I("SwordSilver"), I("ShieldSilver") }), ("Mace and shield", new[] { I("MaceSilver"), I("ShieldSilver") }),
                               ("Spear and shield", new[] { I("SpearWolfFang"), I("ShieldSilver") }), ("Atgeir", new[] { I("AtgeirIron") }),
-                              ("Knife", new[] { I("KnifeSilver") }), ("Two-handed axe", new[] { I("Battleaxe") }), ("Bow", new[] { I("BowDraugrFang"), I("ArrowObsidian", 60) }) },
+                              ("Knife and shield", new[] { I("KnifeSilver"), I("ShieldSilver") }), ("Two-handed axe", new[] { I("Battleaxe") }), ("Bow", new[] { I("BowDraugrFang"), I("ArrowObsidian", 60) }) },
             Armour = new[] { I("HelmetDrake"), I("ArmorWolfChest"), I("ArmorWolfLegs"), I("CapeWolf") },
             Meals = new[] { "OnionSoup", "Eyescream", "WolfMeatSkewer" } },
         new() { Biome = "Plains",
             Weapons = new[] { ("Sword and shield", new[] { I("SwordBlackmetal"), I("ShieldBlackmetal") }), ("Axe and shield", new[] { I("AxeBlackMetal"), I("ShieldBlackmetal") }),
                               ("Mace and shield", new[] { I("MaceNeedle"), I("ShieldBlackmetal") }), ("Atgeir", new[] { I("AtgeirBlackmetal") }),
-                              ("Knife", new[] { I("KnifeBlackMetal") }), ("Two-handed axe", new[] { I("BattleaxeCrystal") }), ("Bow", new[] { I("BowDraugrFang"), I("ArrowNeedle", 60) }) },
+                              ("Knife and shield", new[] { I("KnifeBlackMetal"), I("ShieldBlackmetal") }), ("Two-handed axe", new[] { I("BattleaxeCrystal") }), ("Bow", new[] { I("BowDraugrFang"), I("ArrowNeedle", 60) }) },
             Armour = new[] { I("HelmetPadded"), I("ArmorPaddedCuirass"), I("ArmorPaddedGreaves"), I("CapeLinen") },
             Meals = new[] { "LoxPie", "BloodPudding", "FishWraps" } },
         new() { Biome = "Mistlands",
             Weapons = new[] { ("Sword and shield", new[] { I("SwordMistwalker"), I("ShieldCarapace") }), ("Axe and shield", new[] { I("AxeJotunBane"), I("ShieldCarapace") }),
                               ("Spear and shield", new[] { I("SpearCarapace"), I("ShieldCarapace") }), ("Atgeir", new[] { I("AtgeirHimminAfl") }),
-                              ("Knife", new[] { I("KnifeSkollAndHati") }), ("Two-handed sword", new[] { I("THSwordKrom") }), ("Bow", new[] { I("BowSpineSnap"), I("ArrowCarapace", 60) }) },
+                              ("Knife and shield", new[] { I("KnifeSkollAndHati"), I("ShieldCarapace") }), ("Two-handed sword", new[] { I("THSwordKrom") }), ("Bow", new[] { I("BowSpineSnap"), I("ArrowCarapace", 60) }) },
             Armour = new[] { I("HelmetCarapace"), I("ArmorCarapaceChest"), I("ArmorCarapaceLegs"), I("CapeFeather") },
             Meals = new[] { "MisthareSupreme", "Salad", "MushroomOmelette" } },
         new() { Biome = "Ashlands",
             Weapons = new[] { ("Sword and shield", new[] { I("SwordNiedhogg"), I("ShieldFlametal") }), ("Axe and shield", new[] { I("AxeBerzerkr"), I("ShieldFlametal") }),
-                              ("Two-handed sword", new[] { I("THSwordSlayer") }), ("Bow", new[] { I("BowAshlands"), I("ArrowCharred", 60) }) },
+                              ("Knife and shield", new[] { I("KnifeSkollAndHati"), I("ShieldFlametal") }), ("Two-handed sword", new[] { I("THSwordSlayer") }), ("Bow", new[] { I("BowAshlands"), I("ArrowCharred", 60) }) },
             Armour = new[] { I("HelmetFlametal"), I("ArmorFlametalChest"), I("ArmorFlametalLegs"), I("CapeAsh") },
             Meals = new[] { "ScorchingMedley", "MashedMeat", "SparklingShroomshake" } },
     };
 
     private static Tier TierFor(Player? p)
     {
-        var furthest = ArenaFoes.Furthest(p);
+        var furthest = ArenaFoes.Open(p, Config.TrainerSettings.GearUnlock.Value).LastOrDefault()?.Name ?? "Meadows";
         return Tiers.FirstOrDefault(t => t.Biome == furthest) ?? Tiers[0];
     }
 
@@ -108,7 +108,7 @@ internal static class RentalSets
     /// <summary>The eras (biome tiers) this player has opened, Meadows first.</summary>
     public static List<string> Eras(Player? p)
     {
-        var open = ArenaFoes.Open(p).Select(b => b.Name).ToHashSet();
+        var open = ArenaFoes.Open(p, Config.TrainerSettings.GearUnlock.Value).Select(b => b.Name).ToHashSet();
         return Tiers.Where(t => open.Contains(t.Biome)).Select(t => t.Biome).ToList();
     }
 

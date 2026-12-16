@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 
 namespace DrakesCombatTrainer;
@@ -13,7 +14,15 @@ public sealed class TrainerTalk : MonoBehaviour, Interactable
         if (hold || user != Player.m_localPlayer) return false;
         var t = GetComponent<ArenaTrainer>();
         if (t == null) return false;
-        if (t.SparringWith != 0L) { t.Say("Not now, we're fighting!"); return true; }
+        if (user is Player me) t.ClearStaleSpar(me);
+        if (t.SparringWith != 0L)
+        {
+            // you can always talk to him: mid-fight he asks what you want (stop, go home, or carry on)
+            if (user is Player you && t.SparringWith == you.GetPlayerID()) { TrainerMenu.OpenSparring(t); return true; }
+            var other = Player.GetAllPlayers().FirstOrDefault(x => x != null && x.GetPlayerID() == t.SparringWith);
+            t.Say($"I'm sparring with {(other != null ? other.GetPlayerName() : "someone")}. Wait your turn!");
+            return true;
+        }
         TrainerMenu.Open(t);
         return true;
     }

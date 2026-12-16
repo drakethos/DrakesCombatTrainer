@@ -4,7 +4,7 @@
     <ThunderstoreAuthor>DrakeMods</ThunderstoreAuthor>
     <RootNamespace>DrakesCombatTrainer</RootNamespace>
     <AssemblyName>DrakesCombatTrainer</AssemblyName>
-    <Version>0.1.1</Version>
+    <Version>0.2.0</Version>
     <BepInPluginName>DrakesCombatTrainer</BepInPluginName>
     <BepInGuid>com.drakemods.combattrainer</BepInGuid>
     <ModInfoClass>TrainerPlugin</ModInfoClass>

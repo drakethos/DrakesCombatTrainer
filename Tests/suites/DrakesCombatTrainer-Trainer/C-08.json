@@ -1,0 +1,233 @@
+{
+  "name": "C-08 Countdown, knife and shield, guard rolls, never stuck sparring",
+  "description": "A fight starts after 3, 2, 1 (FightCountdown; 0 = at once). The knife kit comes with a shield. A roll from the guard (block + jump) counts as the roll unless the combo asks for a block there. Mid-spar the Trainer answers E with Stop / Home / Keep going; a spar past MaxSparMinutes or left over from a session that's gone ends by itself.",
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.guardRoll",
+      "args": {
+        "combo": "roll_in"
+      },
+      "contains": "moves=[Dodge:Perfect] guardRolls=1",
+      "label": "guard + jump into a roll: read as the roll, not BLOCKED"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.guardRoll",
+      "args": {
+        "combo": "counter"
+      },
+      "contains": "moves=[Block:Perfect,Dodge:Wrong] guardRolls=0",
+      "label": "a combo that asks for a block keeps it"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow",
+      "contains": "went=True",
+      "stop": true
+    },
+    {
+      "do": "wait",
+      "seconds": 6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.toughen"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.borrow",
+      "args": {
+        "kind": "Knife and shield"
+      },
+      "contains": "borrowed=True"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.rental",
+      "regex": ".*equipped=\\[[^\\]]*KnifeFlint[^\\]]*\\].*",
+      "label": "knife equipped"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.rental",
+      "regex": ".*equipped=\\[[^\\]]*ShieldWood[^\\]]*\\].*",
+      "label": "with the era's shield"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.giveBack"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setup",
+      "args": {
+        "who": "Monsters",
+        "biome": "Meadows",
+        "monster": "Boar",
+        "count": 1
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.startSetup",
+      "contains": "countingDown=True foes=0",
+      "label": "FIGHT! starts the countdown, no monsters yet"
+    },
+    {
+      "do": "screenshot",
+      "name": "countdown"
+    },
+    {
+      "do": "wait",
+      "seconds": 4.5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fightState",
+      "contains": "countingDown=False foes=1 fight=True",
+      "label": "after 3, 2, 1 the fight is on"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "FightCountdown",
+        "value": "0"
+      },
+      "contains": "FightCountdown="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.startSetup",
+      "contains": "countingDown=False foes=1",
+      "label": "FightCountdown 0: at once"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setup",
+      "args": {
+        "who": "Trainer",
+        "difficulty": "Twig"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.startSetup",
+      "contains": "fight=True"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.trainerState",
+      "contains": "sparring=True"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.talk",
+      "args": {
+        "where": "arena"
+      },
+      "contains": "menuOpen=True",
+      "label": "E mid-spar: he answers"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.menuLabels",
+      "contains": "labels=[Stop the fight|Take me home|Keep going]",
+      "label": "Yeah? Stop, go home, or keep going"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.ageSpar",
+      "args": {
+        "minutes": 11
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "trainer.trainerState",
+      "contains": "sparring=False",
+      "label": "past MaxSparMinutes: he calls it"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fightState",
+      "contains": "fight=False",
+      "label": "and the fight is over"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.leftoverSpar",
+      "contains": "sparring=True ours=False"
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "trainer.trainerState",
+      "contains": "sparring=False",
+      "label": "a spar left over from a relog clears by itself"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.talk",
+      "args": {
+        "where": "arena"
+      },
+      "contains": "menuOpen=True",
+      "label": "and his menu works again"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    }
+  ]
+}

@@ -74,7 +74,7 @@ internal sealed class ComboJudge : MonoBehaviour
     {
         public Combos.Combo Combo = null!;
         public List<StepResult> Steps = new();
-        public int Percent, Stars, PreviousBest = -1, Swings, SwingsHit;
+        public int Percent, Stars, PreviousBest = -1, Swings, SwingsHit, GuardRolls;
         public string Rank = "D";
         public bool NewBest;
         public float Seconds;
@@ -95,6 +95,8 @@ internal sealed class ComboJudge : MonoBehaviour
 
     private static readonly List<Act> Acts = new();
     private static readonly List<StepResult> Steps = new();
+    internal static IReadOnlyList<StepResult> CurrentSteps => Steps;
+    internal static int GuardRolls => _guardRolls;
     private static readonly List<float> Dropped = new();
     private static float _pressAt = -1f, _lastQueued;
     private static bool _wasDodge, _wasBlock;
@@ -142,6 +144,7 @@ internal sealed class ComboJudge : MonoBehaviour
         Dropped.Clear();
         _pressAt = -1f;
         _lastQueued = 0f;
+        _guardRolls = 0;
         var p = Player.m_localPlayer;
         _wasDodge = p != null && p.InDodge();
         _wasBlock = p != null && p.IsBlocking();
@@ -175,7 +178,11 @@ internal sealed class ComboJudge : MonoBehaviour
         }
 
         var dodge = p.InDodge();
-        if (dodge && !_wasDodge) OnMove(Move.Dodge, now, 0, 0);
+        if (dodge && !_wasDodge)
+        {
+            if (GuardWasTheRoll(now)) { RetractLast(); _guardRolls++; }
+            OnMove(Move.Dodge, now, 0, 0);
+        }
         if (!dodge && _wasDodge) Close(Move.Dodge, now);
         _wasDodge = dodge;
 
@@ -193,6 +200,42 @@ internal sealed class ComboJudge : MonoBehaviour
             else if (now - quietSince > (last.End >= 0f ? GiveUpAfter : GiveUpAfter + 3f)) Finish(p);
         }
         else if (Mode == State.Recording && last.End >= 0f && now - last.End > RecordIdle) FinishRecording(p);
+    }
+
+    /// <summary>Rolls that came from the guard (block + jump) in this attempt: the results card suggests the Dodge key.</summary>
+    private static int _guardRolls;
+    public const float GuardRollWithin = 0.35f;
+
+    /// <summary>
+    /// A vanilla roll is guard + jump: the guard comes up first and reads as a Block. When a roll starts with the guard
+    /// still up (or just down), the guard was part of the roll, unless the combo asks for a block at that step (or, when
+    /// recording, the guard was held longer than a roll's lead-in).
+    /// </summary>
+    private static bool GuardWasTheRoll(float now)
+    {
+        var last = Acts.LastOrDefault();
+        if (last == null || last.Move != Move.Block || (last.End >= 0f && now - last.End > 0.2f)) return false;
+        if (Mode == State.Running && Combo != null)
+        {
+            var i = Acts.Count - 1;
+            return i >= Combo.Steps.Count || Combo.Steps[i] != Move.Block;
+        }
+        return now - last.Start <= GuardRollWithin;
+    }
+
+    private static void RetractLast()
+    {
+        Acts.RemoveAt(Acts.Count - 1);
+        if (Steps.Count > Acts.Count) Steps.RemoveAt(Steps.Count - 1);
+    }
+
+    /// <summary>Tests: a guard comes up, then a roll starts (what block + jump does), at made-up times.</summary>
+    internal static void SimulateGuardRoll(float guardAt, float rollAt)
+    {
+        OnMove(Move.Block, guardAt, 0, 0);
+        if (GuardWasTheRoll(rollAt)) { RetractLast(); _guardRolls++; }
+        OnMove(Move.Dodge, rollAt, 0, 0);
+        Close(Move.Dodge, rollAt + 0.6f);
     }
 
     private static void Close(Move move, float now)
@@ -298,9 +341,10 @@ internal sealed class ComboJudge : MonoBehaviour
             s.Detail = "pressed before the game would take it (forgotten)";
             return s;
         }
-        s.Call = e < -GoodWithin ? Call.Early
-               : Mathf.Abs(e) <= PerfectWithin ? Call.Perfect
-               : Mathf.Abs(e) <= GoodWithin ? Call.Good
+        var (perfect, good) = Config.TrainerSettings.ComboWindows();
+        s.Call = e < -good ? Call.Early
+               : Mathf.Abs(e) <= perfect ? Call.Perfect
+               : Mathf.Abs(e) <= good ? Call.Good
                : e <= LateWithin ? Call.Late
                : Call.TooSlow;
         return s;
@@ -321,7 +365,7 @@ internal sealed class ComboJudge : MonoBehaviour
             Steps.Add(new StepResult { Expected = combo.Steps[Steps.Count], Call = call, Detail = call == Call.Miss ? "never came" : "pressed too early: forgotten" });
             Dropped.Clear();
         }
-        var r = new Result { Combo = combo, Steps = Steps.ToList(), Seconds = (Acts.LastOrDefault()?.End ?? Time.time) - _attemptStart };
+        var r = new Result { Combo = combo, Steps = Steps.ToList(), Seconds = (Acts.LastOrDefault()?.End ?? Time.time) - _attemptStart, GuardRolls = _guardRolls };
         r.Percent = Mathf.RoundToInt((float)r.Steps.Average(s => Style[s.Call].Points));
         var swings = r.Steps.Where(s => s.Act != null && s.Did is Move.Light or Move.Heavy).ToList();
         r.Swings = swings.Count;

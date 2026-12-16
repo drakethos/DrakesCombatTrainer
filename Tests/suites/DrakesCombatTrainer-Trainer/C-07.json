@@ -1,0 +1,293 @@
+{
+  "name": "C-07 Settings: boss practice, real death, PvP in the arena",
+  "description": "BossPractice NextBoss opens the next unbeaten boss (BeatenOnly, the default, doesn't). RealDeath off is a practice death where you fell; on you wake at the stones (fight over, borrowed gear back) or the arena's entrance, with skill loss only when DeathSkillLoss. ArenaPvp turns PvP on in the arena and back off outside.",
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.unlocks",
+      "regex": ".*bosses=\\[\\] .*",
+      "label": "BeatenOnly (default): no boss before you beat one"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "BossPractice",
+        "value": "NextBoss"
+      },
+      "contains": "BossPractice="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.unlocks",
+      "regex": ".*bosses=\\[Eikthyr\\] .*",
+      "label": "NextBoss: Eikthyr, the next one to beat"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setKey",
+      "args": {
+        "key": "defeated_eikthyr"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.unlocks",
+      "regex": ".*bosses=\\[Eikthyr,gd_king\\] .*",
+      "label": "Eikthyr beaten: The Elder is next"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.removeKey",
+      "args": {
+        "key": "defeated_eikthyr"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "BossPractice",
+        "value": "BeatenOnly"
+      },
+      "contains": "BossPractice="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow",
+      "contains": "went=True",
+      "stop": true
+    },
+    {
+      "do": "wait",
+      "seconds": 6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.skill",
+      "args": {
+        "skill": "Swords",
+        "set": 50
+      },
+      "contains": "level=50"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.hurtMe",
+      "args": {
+        "amount": 9999
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.afterDeath",
+      "regex": "inArena=True realDeaths=0 skillLosses=0 practiceDeaths=[1-9].*",
+      "label": "RealDeath off: a practice death, still in the arena"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.skill",
+      "args": {
+        "skill": "Swords"
+      },
+      "contains": "level=50.0",
+      "label": "no skill loss"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "RealDeath",
+        "value": "true"
+      },
+      "contains": "RealDeath="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "DeathRespawn",
+        "value": "Arena"
+      },
+      "contains": "DeathRespawn="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "DeathSkillLoss",
+        "value": "false"
+      },
+      "contains": "DeathSkillLoss="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.hurtMe",
+      "args": {
+        "amount": 9999
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.afterDeath",
+      "regex": "inArena=True realDeaths=1 skillLosses=0 .*health=1\\.00.*",
+      "label": "RealDeath, DeathRespawn=Arena: back at the entrance, healed"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.skill",
+      "args": {
+        "skill": "Swords"
+      },
+      "contains": "level=50.0",
+      "label": "DeathSkillLoss off: no skill loss"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "DeathSkillLoss",
+        "value": "true"
+      },
+      "contains": "DeathSkillLoss="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.hurtMe",
+      "args": {
+        "amount": 9999
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.afterDeath",
+      "regex": "inArena=True realDeaths=2 skillLosses=1 .*softDeath=True",
+      "label": "DeathSkillLoss on: skill lost, then No skill drain"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.skill",
+      "args": {
+        "skill": "Swords"
+      },
+      "regex": "level=(?!50\\.0)\\d+\\.\\d",
+      "label": "Swords went down"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.skill",
+      "args": {
+        "skill": "Swords",
+        "set": 50
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.pvp",
+      "args": {
+        "set": "false"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "ArenaPvp",
+        "value": "true"
+      },
+      "contains": "ArenaPvp="
+    },
+    {
+      "do": "wait",
+      "seconds": 1
+    },
+    {
+      "do": "hook",
+      "name": "trainer.pvp",
+      "contains": "pvp=True inArena=True",
+      "label": "ArenaPvp: PvP on in the arena"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "DeathRespawn",
+        "value": "Stones"
+      },
+      "contains": "DeathRespawn="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.borrow",
+      "args": {
+        "kind": "Sword"
+      },
+      "contains": "borrowed=True"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.hurtMe",
+      "args": {
+        "amount": 9999
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.afterDeath",
+      "regex": "inArena=False realDeaths=3 .*rental=False.*",
+      "label": "DeathRespawn=Stones: woke at the stones, borrowed gear gone back"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.pvp",
+      "contains": "pvp=False inArena=False",
+      "label": "out of the arena: PvP back off"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.skill",
+      "args": {
+        "skill": "Swords",
+        "set": 0
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    }
+  ]
+}

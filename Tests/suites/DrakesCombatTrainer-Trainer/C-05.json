@@ -1,0 +1,100 @@
+{
+  "name": "C-05 Server sync of the settings",
+  "description": "A player who joins gets the server's settings, and again when the server changes one. A client applies them while the server locks its config (LockConfiguration), keeps its own when it doesn't, and drops them on leaving.",
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    },
+    {
+      "do": "peerJoin",
+      "name": "Amy",
+      "as": "amy"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "check",
+      "check": "peerReceived",
+      "peer": "Amy",
+      "method": "DCT_Settings",
+      "types": [
+        "string"
+      ],
+      "args": [
+        "*"
+      ],
+      "count": 1,
+      "label": "Amy got the settings when she joined"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "MaxMonstersPerFight",
+        "value": "3"
+      },
+      "contains": "MaxMonstersPerFight="
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "check",
+      "check": "peerReceived",
+      "peer": "Amy",
+      "method": "DCT_Settings",
+      "types": [
+        "string"
+      ],
+      "args": [
+        "*"
+      ],
+      "count": 2,
+      "label": "and again when the server changed one"
+    },
+    {
+      "do": "peerLeave",
+      "name": "Amy"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.asClient",
+      "args": {
+        "values": "MaxMonstersPerFight=2; AllowBorrowedGear=false; BlockSkillGain=true"
+      },
+      "regex": ".*locked=True.*MaxMonstersPerFight=2.*",
+      "label": "client: the server's values win"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.configShow",
+      "regex": ".*AllowBorrowedGear=False.*BlockSkillGain=True.*"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.asClient",
+      "args": {
+        "values": "MaxMonstersPerFight=2",
+        "locked": "false"
+      },
+      "regex": ".*locked=False.*MaxMonstersPerFight=3.*",
+      "label": "server doesn't lock: own values"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.leaveServer",
+      "regex": ".*AllowBorrowedGear=True.*MaxMonstersPerFight=3.*",
+      "label": "left the server: own config again"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    }
+  ]
+}

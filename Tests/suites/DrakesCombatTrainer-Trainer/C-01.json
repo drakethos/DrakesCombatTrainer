@@ -1,0 +1,93 @@
+{
+  "name": "C-01 Settings: progression unlocks and the full roster",
+  "description": "Every monster and boss on the roster exists in the game. BossProgress opens Meadows only in a fresh world; MonsterUnlock and GearUnlock open everything separately; a biome key and a boss's own key open them; the difficulty list follows TrainerDifficulties.",
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.roster",
+      "regex": ".*missing=\\[\\] noIcon=\\[\\].*",
+      "label": "every roster monster and boss exists in the game and has an icon"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.unlocks",
+      "regex": ".*biomes=\\[Meadows\\] bosses=\\[\\] eras=\\[Meadows\\].*",
+      "label": "fresh world: Meadows only, no bosses"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setKey",
+      "args": {
+        "key": "defeated_eikthyr"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.unlocks",
+      "regex": ".*biomes=\\[Meadows,Black Forest\\] bosses=\\[Eikthyr\\] eras=\\[Meadows,Black Forest\\].*",
+      "label": "Eikthyr beaten: Black Forest and Eikthyr open"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.removeKey",
+      "args": {
+        "key": "defeated_eikthyr"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "MonsterUnlock",
+        "value": "AllUnlocked"
+      },
+      "contains": "MonsterUnlock="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.unlocks",
+      "regex": ".*biomes=\\[[^\\]]*Ashlands\\] bosses=\\[[^\\]]*Fader\\] eras=\\[Meadows\\].*",
+      "label": "MonsterUnlock=AllUnlocked: every biome and boss, gear still gated"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "GearUnlock",
+        "value": "AllUnlocked"
+      },
+      "contains": "GearUnlock="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.unlocks",
+      "regex": ".*eras=\\[[^\\]]*Ashlands\\].*",
+      "label": "GearUnlock=AllUnlocked: every gear era"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "TrainerDifficulties",
+        "value": "Twig, Veteran"
+      },
+      "contains": "TrainerDifficulties="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.unlocks",
+      "contains": "difficulties=[Twig,Veteran]",
+      "label": "only the listed difficulties"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    }
+  ]
+}

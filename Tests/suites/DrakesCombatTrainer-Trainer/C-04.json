@@ -1,0 +1,172 @@
+{
+  "name": "C-04 Bosses in the arena: gated, aggro, boss kill credit",
+  "description": "A boss is only offered once beaten (BossProgress). Spawned in the arena it hunts you; with BossKillCredit off its death sets no world key, on it does.",
+  "setup": {
+    "hostile": 0
+  },
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow",
+      "contains": "went=True",
+      "stop": true
+    },
+    {
+      "do": "wait",
+      "seconds": 6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.toughen"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setup",
+      "args": {
+        "who": "Monsters",
+        "biome": "Meadows",
+        "monster": "Eikthyr"
+      },
+      "notContains": "Eikthyr",
+      "label": "Eikthyr not beaten: not offered"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "MonsterUnlock",
+        "value": "AllUnlocked"
+      },
+      "contains": "MonsterUnlock="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fight",
+      "args": {
+        "prefab": "Eikthyr",
+        "count": 3
+      },
+      "regex": "foes=1 .*boss=True arenaFoe=True.*",
+      "label": "Eikthyr: one at a time"
+    },
+    {
+      "do": "wait",
+      "seconds": 4
+    },
+    {
+      "do": "hook",
+      "name": "trainer.foeAggro",
+      "regex": ".*target=(?!none)\\S.*alerted=True.*",
+      "label": "the boss hunts you"
+    },
+    {
+      "do": "screenshot",
+      "name": "boss-eikthyr"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.credit",
+      "args": {
+        "key": "defeated_eikthyr"
+      },
+      "regex": ".*blocked=[1-9]\\d* given=0 key=False.*",
+      "label": "BossKillCredit off: no world key, no kill stat"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "BossKillCredit",
+        "value": "true"
+      },
+      "contains": "BossKillCredit="
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fight",
+      "args": {
+        "prefab": "Eikthyr"
+      },
+      "contains": "boss=True"
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.credit",
+      "args": {
+        "key": "defeated_eikthyr"
+      },
+      "regex": ".*given=[1-9]\\d* key=True.*",
+      "label": "BossKillCredit on: the key is set like a real kill"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.removeKey",
+      "args": {
+        "key": "defeated_eikthyr"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fight",
+      "args": {
+        "prefab": "Abomination"
+      },
+      "regex": "foes=1 .*",
+      "label": "a miniboss: Abomination"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    }
+  ]
+}

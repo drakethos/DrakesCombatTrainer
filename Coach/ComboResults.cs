@@ -101,6 +101,12 @@ internal static class ComboResults
             t.style.marginTop = 8;
             w.Body.Add(t);
         }
+        if (r.GuardRolls > 0)
+        {
+            var t = UkControls.Text(DodgeKeyTip, 14, UkTheme.TextMuted);
+            t.style.marginTop = 6;
+            w.Body.Add(t);
+        }
 
         w.Footer.Add(UkControls.MakeButton("Done", () => { w.Close(); ArenaSession.EndCombo(); }, UkButtonKind.Ghost));
         w.Footer.Add(UkControls.Spacer());
@@ -110,9 +116,13 @@ internal static class ComboResults
         w.Footer.Add(again);
         w.ShowFooter(true);                        // the Libs window hides its footer until asked
         w.Closed = () => _window = null;
-        LastShown = r.Summary;
+        LastShown = r.Summary + $" guardRolls={r.GuardRolls}";
         w.Open();
     }
+
+    public const string DodgeKeyTip =
+        "Tip: you rolled from your guard (block + jump), which counts as a roll here. You can roll without guarding: " +
+        "set a Dodge key in Settings > Controls.";
 
     /// <summary>One line on what cost the most.</summary>
     private static string Tip(ComboJudge.Result r)

@@ -1,12 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- 0.1.1: standalone (no Forge Runtime). Package metadata: mod.package.props. See docs/TRAINER-PLAN.md. -->
+  <!-- 0.2.0: settings with server sync, bosses, full rosters (standalone, no Forge Runtime). Package metadata: mod.package.props. See docs/TRAINER-PLAN.md. -->
   <PropertyGroup>
     <TargetFramework>net481</TargetFramework>
     <AssemblyName>DrakesCombatTrainer</AssemblyName>
     <RootNamespace>DrakesCombatTrainer</RootNamespace>
     <ImplicitUsings>disable</ImplicitUsings>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <Version>0.1.1</Version>
+    <Version>0.2.0</Version>
     <TrainerPluginFolder>DrakeMods-DrakesCombatTrainer</TrainerPluginFolder>
   </PropertyGroup>
 

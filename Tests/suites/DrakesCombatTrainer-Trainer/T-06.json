@@ -186,7 +186,7 @@
     },
     {
       "do": "wait",
-      "seconds": 1.5
+      "seconds": 5.0
     },
     {
       "do": "hook",

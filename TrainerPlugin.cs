@@ -18,7 +18,7 @@ public sealed class TrainerPlugin : BaseUnityPlugin
 {
     public const string Guid = "com.drakemods.combattrainer";
     public const string Name = "DrakesCombatTrainer";
-    public const string Version = "0.1.1";
+    public const string Version = "0.2.0";
 
     internal static ManualLogSource Log = null!;
     internal static string ConfigDir = "";
@@ -27,7 +27,11 @@ public sealed class TrainerPlugin : BaseUnityPlugin
     {
         Log = Logger;
         ConfigDir = System.IO.Path.Combine(Paths.ConfigPath, "DrakesCombatTrainer");
+        global::DrakesCombatTrainer.Config.TrainerSettings.Bind(base.Config);
+        global::DrakesCombatTrainer.Config.SettingsSync.Hook(base.Config);
         var h = new Harmony(Guid);
+        h.PatchAll(typeof(global::DrakesCombatTrainer.Config.SettingsSync.Patches));             // server sync of the [Synced] settings
+        h.PatchAll(typeof(global::DrakesCombatTrainer.Config.ArenaRules.Patches));               // skill gain and kill credit in the arena
         h.PatchAll(typeof(Forge.TrainerCreatures.SceneAwakePatch));   // builds the Trainer and the Training Bjorn (no Forge Runtime)
         h.PatchAll(typeof(TrainerBody_DodgeMortal));
         h.PatchAll(typeof(ArenaTrainer_RpcDamage));
