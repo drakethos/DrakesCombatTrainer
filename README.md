@@ -9,7 +9,7 @@ real progress: no tombstone, no skill loss, no loot, no boss keys.
 Out of the box it follows your world's progression, so it never spoils what you haven't reached. A server can open
 everything up instead, so veterans can practice freely on a fresh world.
 
-![The arena](https://raw.githubusercontent.com/drakethos/DrakesCombatTrainer/main/docs/screenshots/arena.png)
+![The Trainer at the spawn stones](https://raw.githubusercontent.com/drakethos/DrakesCombatTrainer/main/docs/screenshots/stones.png)
 
 ## In the arena
 
@@ -27,11 +27,11 @@ everything up instead, so veterans can practice freely on a fresh world.
 - **Never stuck**: you can always talk to him, even mid-fight ("Yeah?": stop, go home, or keep going). A spar ends by
   itself if it runs too long, if you've left, or if it was left over from a crash or relog.
 
-![The Trainer](https://raw.githubusercontent.com/drakethos/DrakesCombatTrainer/main/docs/screenshots/trainer-menu.png)
+![The Trainer's menu in the arena](https://raw.githubusercontent.com/drakethos/DrakesCombatTrainer/main/docs/screenshots/arena-menu.png)
 
 ![Setting up a fight](https://raw.githubusercontent.com/drakethos/DrakesCombatTrainer/main/docs/screenshots/fight-setup.png)
 
-![A boss in the arena](https://raw.githubusercontent.com/drakethos/DrakesCombatTrainer/main/docs/screenshots/boss.png)
+![The Elder in the arena](https://raw.githubusercontent.com/drakethos/DrakesCombatTrainer/main/docs/screenshots/boss.png)
 
 ## Graded
 
@@ -40,9 +40,9 @@ everything up instead, so veterans can practice freely on a fresh world.
 - **A results card** after each fight: 0 to 5 stars, a rank from S to D, your best, and every call counted.
 - **Missions** saved on your character, and tips from your last fight.
 
-![Live calls](https://raw.githubusercontent.com/drakethos/DrakesCombatTrainer/main/docs/screenshots/live-calls.png)
-
 ![The results card](https://raw.githubusercontent.com/drakethos/DrakesCombatTrainer/main/docs/screenshots/results.png)
+
+![Missions](https://raw.githubusercontent.com/drakethos/DrakesCombatTrainer/main/docs/screenshots/missions.png)
 
 ## Combo practice
 
