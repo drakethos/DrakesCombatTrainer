@@ -37,4 +37,4 @@ attempt gets a percentage, stars, a rank (S needs every swing to land) and your 
 
 ## Requirements
 
-BepInExPack Valheim and Drakes Forge Runtime (installed for you by your mod manager). Valheim 1.0.
+BepInExPack Valheim (installed for you by your mod manager). Nothing else: the UI and the creature builder it needs are built in. Valheim 1.0.

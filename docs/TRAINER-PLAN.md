@@ -50,8 +50,8 @@ There's no tombstone, no skill loss and no trip to the bed.
   - He can't be hurt: damage is ignored.
   - Monsters ignore him: `BaseAI.IsEnemy` returns false for him.
   - `TrainerAI` in a new `Idle` mode keeps him standing near his post, facing whoever talks to him.
-- **Dependencies**: Forge Runtime only. (First planned with DrakeModsLibs; for 0.1.0 the user chose standalone, see
-  "Standalone" below.)
+- **Dependencies**: none beyond BepInExPack. (First planned with DrakeModsLibs and Forge Runtime; the user chose
+  standalone, see "Standalone" below.)
 
 ## The arena ("dungeon above spawn")
 
@@ -264,7 +264,12 @@ The user's call for 0.1.0: the Trainer requires neither Libs nor Jotunn, and nee
 - The Trainer's menu is the toolkit's `UkActionMenuView` (what the wood menu drew in the new look anyway).
 - Release builds compile against the Pfhoenix pre-1.0 stubs: newer members (`BaseAI.m_canBeAlerted`, EnvSetup cloud/AO,
   `SEMan.AddStatusEffect`'s new parameter, `Character.Message`'s new parameter) go through reflection.
-- Dependencies: BepInExPack and Drakes Forge Runtime (which itself has none).
+- 0.1.1: Forge Runtime embedded too. `Forge/TrainerCreatures.cs` is Forge's creature path cut down to the two bodies
+  (clone Player under an inactive holder, swap Player for ArenaTrainer / TrainingBjorn copying the Humanoid fields, remove
+  PlayerController/Talker/Skills, add TrainerAI etc., set fields, register in every ZNetScene). The recipes that were
+  `ForgePack/items/*.json` are written in code; the pack folder is gone. If another mod already registered a prefab of
+  the same name, the Trainer uses that one.
+- Dependencies: BepInExPack only.
 
 ## Phases
 

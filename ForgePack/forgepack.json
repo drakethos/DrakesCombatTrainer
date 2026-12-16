@@ -1,8 +1,0 @@
-{
-  "format": 1,
-  "id": "DrakesCombatTrainer",
-  "name": "Combat Trainer creatures",
-  "version": "0.1.0",
-  "author": "DrakeMods",
-  "description": "The Training Bjorn: a creature with the Player's body, built by Forge Runtime from the vanilla Player prefab. Its scripts (TrainingBjorn, TrainerAI) live in DrakesCombatTrainer.dll."
-}

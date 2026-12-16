@@ -1,5 +1,10 @@
 # DrakesCombatTrainer
 
+## 0.1.1
+
+- Fully standalone: Drakes Forge Runtime is no longer needed. The Trainer and the Training Bjorn are built inside the mod.
+  BepInExPack is the only dependency.
+
 ## 0.1.0
 
 First release.
@@ -12,4 +17,4 @@ First release.
 - Live calls, a graded results card (stars, S to D rank, personal best), missions and tips.
 - **Combo practice**: starter combos, a tile builder and recording your own (with your rhythm). The Trainer stands as a
   dummy; every move is called and the attempt is graded with stars, rank and a best per combo. Three combo missions.
-- Standalone: needs only BepInExPack and Drakes Forge Runtime. No DrakeModsLibs and no Jotunn (the UI it uses is built in).
+- Needs BepInExPack and Drakes Forge Runtime. No DrakeModsLibs and no Jotunn (the UI it uses is built in).

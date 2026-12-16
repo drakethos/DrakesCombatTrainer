@@ -4,7 +4,7 @@
     <ThunderstoreAuthor>DrakeMods</ThunderstoreAuthor>
     <RootNamespace>DrakesCombatTrainer</RootNamespace>
     <AssemblyName>DrakesCombatTrainer</AssemblyName>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <BepInPluginName>DrakesCombatTrainer</BepInPluginName>
     <BepInGuid>com.drakemods.combattrainer</BepInGuid>
     <ModInfoClass>TrainerPlugin</ModInfoClass>
@@ -13,6 +13,5 @@
   </PropertyGroup>
   <ItemGroup>
     <ThunderstoreDependency Include="denikson-BepInExPack_Valheim-5.4.2351" />
-    <ThunderstoreDependency Include="DrakeMods-DrakesForgeRuntime-0.5.0" />
   </ItemGroup>
 </Project>

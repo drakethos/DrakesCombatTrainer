@@ -7,7 +7,7 @@ using UnityEngine;
 namespace DrakesCombatTrainer;
 
 /// <summary>
-/// The Trainer: a short, stout, red-bearded viking with the Player's body (ForgePack/items/arena_trainer.json). One stands at
+/// The Trainer: a short, stout, red-bearded viking with the Player's body (built by Forge/TrainerCreatures.cs). One stands at
 /// the spawn stones and one in the arena; the server places both (<see cref="TrainerSpawner"/>). Press E to talk
 /// (<see cref="TrainerTalk"/>).
 ///

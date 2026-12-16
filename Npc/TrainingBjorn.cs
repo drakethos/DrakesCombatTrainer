@@ -4,12 +4,12 @@ using UnityEngine;
 
 namespace DrakesCombatTrainer;
 
-/// <summary>The Training Bjorn / Bjorn fighter: a sparring partner with the Player's body (ForgePack/items/training_bjorn.json).</summary>
+/// <summary>The Training Bjorn / Bjorn fighter: a sparring partner with the Player's body (built by Forge/TrainerCreatures.cs).</summary>
 public sealed class TrainingBjorn : TrainerBody
 {
 }
 
-/// <summary>Lookup for the prefab Forge Runtime builds from ForgePack/items/training_bjorn.json.</summary>
+/// <summary>Lookup for the prefab Forge/TrainerCreatures.cs builds.</summary>
 internal static class TrainingBjornPrefab
 {
     public const string PrefabName = "DCT_TrainingBjorn";

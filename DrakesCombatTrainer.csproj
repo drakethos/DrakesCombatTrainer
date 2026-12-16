@@ -1,12 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- 0.1.0 debut. Package metadata: mod.package.props. See docs/TRAINER-PLAN.md. -->
+  <!-- 0.1.1: standalone (no Forge Runtime). Package metadata: mod.package.props. See docs/TRAINER-PLAN.md. -->
   <PropertyGroup>
     <TargetFramework>net481</TargetFramework>
     <AssemblyName>DrakesCombatTrainer</AssemblyName>
     <RootNamespace>DrakesCombatTrainer</RootNamespace>
     <ImplicitUsings>disable</ImplicitUsings>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <TrainerPluginFolder>DrakeMods-DrakesCombatTrainer</TrainerPluginFolder>
   </PropertyGroup>
 
@@ -43,16 +43,6 @@
     </ItemGroup>
     <MakeDir Directories="@(_TrainerDeployDir)" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="%(_TrainerDeployDir.Identity)" SkipUnchangedFiles="true" />
-    <!-- the Forge pack (forgepack.json + items/) beside the DLL: Forge Runtime loads every pack under BepInEx/plugins -->
-    <ItemGroup>
-      <_TrainerPack Include="ForgePack\**\*.json" />
-    </ItemGroup>
-    <PropertyGroup>
-      <_GalePack>$(GaleModPath)\$(ProfileName)\BepInEx\plugins\$(TrainerPluginFolder)\ForgePack\</_GalePack>
-      <_R2Pack>$(R2ModPath)\$(ProfileName)\BepInEx\plugins\$(TrainerPluginFolder)\ForgePack\</_R2Pack>
-    </PropertyGroup>
-    <Copy SourceFiles="@(_TrainerPack)" DestinationFiles="@(_TrainerPack->'$(_GalePack)%(RecursiveDir)%(Filename)%(Extension)')" Condition="'$(GaleModPath)' != '' and Exists('$(GaleModPath)\$(ProfileName)\BepInEx\plugins')" />
-    <Copy SourceFiles="@(_TrainerPack)" DestinationFiles="@(_TrainerPack->'$(_R2Pack)%(RecursiveDir)%(Filename)%(Extension)')" Condition="'$(R2ModPath)' != '' and Exists('$(R2ModPath)\$(ProfileName)\BepInEx\plugins')" />
     <Message Importance="high" Text="Deployed DrakesCombatTrainer to %(_TrainerDeployDir.Identity)" />
     <ItemGroup>
       <_TrainerSuite Include="Tests\suites\**\*.json" />

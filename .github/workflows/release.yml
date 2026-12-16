@@ -92,8 +92,8 @@ jobs:
             /v:minimal
           ls -l "bin/Release/$MOD.dll"
 
-      # Hexium uses the Thunderstore package layout. Gale and r2modman keep folders only under plugins/, so the DLL and
-      # the Forge pack (the Trainer and the Training Bjorn) go there; manifest, icon, README and CHANGELOG at the root.
+      # Hexium uses the Thunderstore package layout. Gale and r2modman keep folders only under plugins/, so the DLL goes
+      # there; manifest, icon, README and CHANGELOG at the root.
       - name: Assemble package
         id: pkg
         run: |
@@ -102,7 +102,6 @@ jobs:
           ZIP_NAME="DrakeMods-$MOD-${VERSION}.zip"
           mkdir -p "$PKG_DIR/plugins"
           cp "bin/Release/$MOD.dll" "$PKG_DIR/plugins/"
-          cp -r ForgePack "$PKG_DIR/plugins/ForgePack"
           cp README.md icon.png CHANGELOG.md "$PKG_DIR/"
           python3 - "$PKG_DIR/manifest.json" "$VERSION" <<'PY'
           import json, re, sys
@@ -119,7 +118,7 @@ jobs:
           print(json.dumps(manifest, indent=2))
           PY
           (cd "$PKG_DIR" && zip -r "../$ZIP_NAME" .)
-          python3 .github/scripts/check-gale-layout.py "$ZIP_NAME" "DrakeMods-$MOD" --expect "$MOD.dll" --expect-tree ForgePack:plugins/ForgePack
+          python3 .github/scripts/check-gale-layout.py "$ZIP_NAME" "DrakeMods-$MOD" --expect "$MOD.dll"
           python3 - "$ZIP_NAME" <<'PY'
           import struct, sys, zipfile
           z = zipfile.ZipFile(sys.argv[1])
@@ -159,7 +158,7 @@ jobs:
             echo
             echo "## Install"
             echo "- **Hexium:** https://valheim.hexium.gg/mods/DrakeMods/${MOD} (dependencies install automatically)."
-            echo "- **Zip below:** use your mod manager's \"Import local mod\", or extract into \`BepInEx/plugins/DrakeMods-${MOD}/\` and install Drakes Forge Runtime yourself."
+            echo "- **Zip below:** use your mod manager's \"Import local mod\", or extract into \`BepInEx/plugins/DrakeMods-${MOD}/\` (BepInExPack is all it needs)."
             echo
             echo "---"
             echo "Full history: [CHANGELOG.md](https://github.com/${REPO}/blob/${TAG}/CHANGELOG.md) | How to use it: [README](https://github.com/${REPO}/blob/${TAG}/README.md)"

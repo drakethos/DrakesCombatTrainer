@@ -9,17 +9,16 @@ namespace DrakesCombatTrainer;
 /// Combat Trainer. A trainer NPC stands at the spawn stones; he takes you up to an arena above them where you fight him, a
 /// Bjorn fighter or monsters you have unlocked, and dying there is only practice.
 ///
-/// Forge Runtime builds both bodies (the Trainer and the Training Bjorn) from ForgePack/ (every client needs the same prefab
+/// Forge/TrainerCreatures.cs builds both bodies (the Trainer and the Training Bjorn) when the game loads its prefabs (every client needs the same prefab
 /// list). The Harmony patches are cheap type checks that return at once for anything that isn't ours. The timing probe
 /// (spike) is only patched in when armed.
 /// </summary>
 [BepInPlugin(Guid, Name, Version)]
-[BepInDependency("com.drakemods.forgeruntime")]     // builds the Trainer and the Training Bjorn from ForgePack/
 public sealed class TrainerPlugin : BaseUnityPlugin
 {
     public const string Guid = "com.drakemods.combattrainer";
     public const string Name = "DrakesCombatTrainer";
-    public const string Version = "0.1.0";
+    public const string Version = "0.1.1";
 
     internal static ManualLogSource Log = null!;
     internal static string ConfigDir = "";
@@ -29,6 +28,7 @@ public sealed class TrainerPlugin : BaseUnityPlugin
         Log = Logger;
         ConfigDir = System.IO.Path.Combine(Paths.ConfigPath, "DrakesCombatTrainer");
         var h = new Harmony(Guid);
+        h.PatchAll(typeof(Forge.TrainerCreatures.SceneAwakePatch));   // builds the Trainer and the Training Bjorn (no Forge Runtime)
         h.PatchAll(typeof(TrainerBody_DodgeMortal));
         h.PatchAll(typeof(ArenaTrainer_RpcDamage));
         h.PatchAll(typeof(ArenaTrainer_IsEnemy));
