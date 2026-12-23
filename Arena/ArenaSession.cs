@@ -111,7 +111,8 @@ internal sealed class ArenaSession : MonoBehaviour
         FightResults.Close();
         ComboResults.Close();
         ComboScreen.Close();
-        Missions.CloseList();                  // borrowed gear stays in the arena; your own comes back
+        Missions.CloseList();
+        TrainerShop.Close();                  // borrowed gear stays in the arena; your own comes back
         var home = ArenaPlace.SavedHome(p) ?? StonesFallback();
         Instance?.StartCoroutine(Teleport(p, home + Vector3.up * 0.3f, p.transform.rotation, true, "home"));
     }
@@ -182,33 +183,58 @@ internal sealed class ArenaSession : MonoBehaviour
         ai.m_mode = TrainerAI.Mode.Spar;
         ai.m_profile = FighterProfile.Get(difficulty);
         bjorn.PendingKit = RentalSets.FighterKit(era ?? ArenaFoes.Furthest(p));   // put on after its Start (default gear first)
+        if (go.GetComponent<Character>() is { } bc) { Config.ArenaRules.MarkFoe(bc); ArenaJanitor.MarkOwner(bc, p); }
         Foes.Add(bjorn);
         Begin("a Bjorn fighter", () => FightBjorn(difficulty, era));
     }
 
-    public static void FightMonsters(string prefabName, string label, int count, int stars)
+    public static void FightMonsters(string prefabName, string label, int count, int stars) =>
+        FightLineup(new List<(string Prefab, string Label, int Count)> { (prefabName, label, count) }, stars);
+
+    /// <summary>
+    /// A mixed fight: several kinds of monster at once (the setup screen's line-up), with one star level for all. At most
+    /// MaxMonstersPerFight in all; a boss fights alone (the first one listed, no stars).
+    /// </summary>
+    public static void FightLineup(IList<(string Prefab, string Label, int Count)> lineup, int stars)
     {
         var p = Player.m_localPlayer;
         var centre = p != null ? Centre(p) : null;
-        var prefab = ZNetScene.instance != null ? ZNetScene.instance.GetPrefab(prefabName) : null;
-        if (p == null || centre == null || prefab == null) return;
-        var boss = ArenaFoes.IsBoss(prefabName);                    // a boss: one at a time, no stars
-        count = Mathf.Clamp(count, 1, boss ? 1 : Config.TrainerSettings.MaxMonstersPerFight.Value);
-        stars = Mathf.Clamp(stars, 0, boss ? 0 : Config.TrainerSettings.MaxMonsterStars.Value);
+        if (p == null || centre == null || ZNetScene.instance == null) return;
+        var picks = lineup.Where(e => e.Count > 0 && ZNetScene.instance.GetPrefab(e.Prefab) != null).ToList();
+        if (picks.Count == 0) return;
+        var bossPick = picks.FirstOrDefault(e => ArenaFoes.IsBoss(e.Prefab));
+        if (bossPick.Prefab != null) { picks = new() { (bossPick.Prefab, bossPick.Label, 1) }; stars = 0; }
+        stars = Mathf.Clamp(stars, 0, Config.TrainerSettings.MaxMonsterStars.Value);
+
+        // at most MaxMonstersPerFight in all, taken in line-up order
+        var room = Config.TrainerSettings.MaxMonstersPerFight.Value;
+        var spawn = new List<(GameObject Prefab, string Label, int Count)>();
+        foreach (var e in picks)
+        {
+            var n = Mathf.Min(e.Count, room);
+            if (n <= 0) break;
+            spawn.Add((ZNetScene.instance.GetPrefab(e.Prefab), e.Label, n));
+            room -= n;
+        }
         StopFight();
         var spot = ArenaPlace.FoeSpot(centre.Value);
-        for (var i = 0; i < count; i++)
-        {
-            var a = (i - (count - 1) / 2f) * 0.5f;
-            var at = spot + new Vector3(Mathf.Sin(a) * 4f, 0f, Mathf.Cos(a) * 1.5f);
-            var go = Instantiate(prefab, at, Quaternion.LookRotation(p.transform.position - at with { y = at.y }));
-            if (go.GetComponent<Character>() is not { } c) continue;
-            if (stars > 0) c.SetLevel(stars + 1);
-            Prepare(c, p);
-            Foes.Add(c);
-        }
-        var what = $"{count} × {label}{(stars > 0 ? $" ({stars}★)" : "")}";
-        Begin(what, () => FightMonsters(prefabName, label, count, stars));
+        var total = spawn.Sum(e => e.Count);
+        var i = 0;
+        foreach (var (prefab, _, n) in spawn)
+            for (var k = 0; k < n; k++, i++)
+            {
+                var a = (i - (total - 1) / 2f) * 0.5f;
+                var at = spot + new Vector3(Mathf.Sin(a) * 4f, 0f, Mathf.Cos(a) * 1.5f);
+                var go = Instantiate(prefab, at, Quaternion.LookRotation(p.transform.position - at with { y = at.y }));
+                if (go.GetComponent<Character>() is not { } c) continue;
+                if (stars > 0) c.SetLevel(stars + 1);
+                Prepare(c, p);
+                Foes.Add(c);
+            }
+        var what = string.Join(", ", spawn.Select(e => $"{e.Count} × {e.Label}")) + (stars > 0 ? $" ({stars}★)" : "");
+        var again = spawn.Select(e => (Utils.GetPrefabName(e.Prefab), e.Label, e.Count)).ToList();
+        LastFoeCount = total;
+        Begin(what, () => FightLineup(again, stars), again.Select(e => e.Item1));
     }
 
     /// <summary>Fearless and already hunting you; no loot unless MonstersDropLoot; marked as an arena foe (kill credit).</summary>
@@ -216,6 +242,7 @@ internal sealed class ArenaSession : MonoBehaviour
     {
         if (!Config.TrainerSettings.MonstersDropLoot.Value && c.GetComponent<CharacterDrop>() is { } drop) drop.m_drops.Clear();
         Config.ArenaRules.MarkFoe(c);
+        ArenaJanitor.MarkOwner(c, target);
         var ai = c.GetComponent<BaseAI>();
         if (ai == null) return;
         ai.m_afraidOfFire = false;
@@ -288,8 +315,15 @@ internal sealed class ArenaSession : MonoBehaviour
         if (ai != null && target != null) Hunt(ai, target);
     }
 
-    private static void Begin(string label, Action again)
+    /// <summary>The monsters (prefab names) the current or last fight sent at you; empty for the Trainer or a Bjorn.</summary>
+    public static readonly HashSet<string> FightPrefabs = new();
+    /// <summary>How many monsters the last monster fight sent.</summary>
+    public static int LastFoeCount;
+
+    private static void Begin(string label, Action again, IEnumerable<string>? prefabs = null)
     {
+        FightPrefabs.Clear();
+        if (prefabs != null) FightPrefabs.UnionWith(prefabs);
         if (Player.m_localPlayer is { } me) Coach.BeginFight(label, me);
         LastFightLabel = label;
         _lastFight = again;

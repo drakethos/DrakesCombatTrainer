@@ -1,0 +1,171 @@
+{
+  "name": "C-10 Mixed line-ups and biome tier missions",
+  "description": "The setup screen builds a line-up of different monsters (capped at MaxMonstersPerFight); FIGHT! sends them all. Winning against one biome's monsters ticks that biome's tier missions and pays tokens.",
+  "setup": {
+    "hostile": 0
+  },
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow",
+      "contains": "went=True",
+      "stop": true
+    },
+    {
+      "do": "wait",
+      "seconds": 6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.toughen"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.missions",
+      "args": {
+        "forget": true
+      },
+      "regex": "visible=\\d+ tiers=\\[Meadows\\] done=\\[\\]",
+      "label": "only Meadows tier missions listed at first"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.tokens",
+      "args": {
+        "set": 0
+      },
+      "contains": "tokens=0"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setup",
+      "args": {
+        "who": "Monsters",
+        "biome": "Meadows",
+        "lineup": "Boar:2,Neck:2,Greyling:3"
+      },
+      "contains": "2 x Boar, 2 x Neck, 1 x Greyling",
+      "label": "line-up capped at 5 in all"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.setup",
+      "args": {
+        "lineup": "none"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fightLineup",
+      "args": {
+        "lineup": "Boar:2,Neck:1"
+      },
+      "regex": "foes=3 kinds=\\[Boar:2,Neck:1\\] .*arenaFoes=3",
+      "label": "a mixed fight: boars and a neck together"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "screenshot",
+      "name": "mixed-lineup"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.missions",
+      "regex": ".*done=\\[tier_meadows_crowd,tier_meadows_win\\].*",
+      "label": "Meadows: Blooded and Crowd Control"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.tokens",
+      "regex": "tokens=(1[3-9]|[2-9]\\d)\\b.*",
+      "label": "missions paid tokens"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "MonsterUnlock",
+        "value": "AllUnlocked"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.missions",
+      "regex": ".*tiers=\\[Meadows,Black Forest,Swamp,Mountain,Plains,Mistlands,Ashlands\\].*",
+      "label": "all tiers listed once unlocked"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fightLineup",
+      "args": {
+        "lineup": "Boar:1,Draugr:1"
+      },
+      "contains": "foes=2"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.killFoes"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.closeResults"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.missions",
+      "regex": ".*done=\\[tier_meadows_crowd,tier_meadows_win\\].*",
+      "label": "a mixed-biome fight ticks no tier"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.missions",
+      "args": {
+        "forget": true
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.tokens",
+      "args": {
+        "set": 0
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    }
+  ]
+}

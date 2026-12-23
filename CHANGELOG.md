@@ -1,5 +1,17 @@
 # DrakesCombatTrainer
 
+## Unreleased
+
+- **Arena cleanup**: once nobody has been in the arena for ArenaCleanupSeconds (60), leftover monsters, loot, dropped
+  items and ragdolls are cleared. Monsters whose player left (walked out, logged out, crashed) are cleared after a short
+  grace period, even while others fight. Tombstones, chests, built pieces, players and the Trainer are never touched.
+- **Mixed line-ups**: the setup screen can add monsters to a line-up (different kinds, a count each, up to
+  MaxMonstersPerFight in all) and send them together. A boss still fights alone.
+- **Biome tier missions**: four per opened biome (Blooded, Crowd Control, Seasoned, Rematch), listed by biome.
+- **Trainer tokens and shop**: missions pay tokens (more in later biomes; TokenRewardPercent scales them, 0 = off). The
+  Trainer's "Trade tokens" sells swag (Yule hat, pointy hat, Midsummer crown, Hildir's hats and fine clothes, Odin's hood
+  and cape) and pricey useful things (meads, coins) gated to the biomes you've opened. Not while borrowing gear.
+
 ## 0.2.0
 
 Settings, server sync, bosses and full rosters. Defaults keep the vanilla experience: nothing in the arena counts for or

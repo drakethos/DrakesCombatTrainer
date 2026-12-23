@@ -77,6 +77,7 @@ internal sealed class TrainerSpawner : MonoBehaviour
             TrainerPlugin.Log.LogInfo("Trainer at the stones removed (StonesTrainer is off).");
         }
         Ensure(inArena, prefab, arenaPost, centre, centre);
+        ArenaJanitor.Tick(centre);                                   // leftover monsters and junk
     }
 
     private static void Ensure(ZDO? existing, GameObject prefab, Vector3 post, Vector3 faceTo, Vector3 centre)

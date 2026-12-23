@@ -298,7 +298,7 @@ internal static class TrainerHooks
     /// <summary>Sets the fight setup screen's choices (as the tiles would) and redraws it if open.</summary>
     [TestHook("trainer.setup")]
     private static string Setup(string who = "", string difficulty = "", string theirEra = "", string biome = "", string monster = "",
-                                int count = 0, int stars = -1, string gear = "", string gearEra = "", string kind = "")
+                                int count = 0, int stars = -1, string gear = "", string gearEra = "", string kind = "", string lineup = "")
     {
         var s = FightSetup.Current;
         if (who.Length > 0) s.Who = (FightSetup.Opponent)Enum.Parse(typeof(FightSetup.Opponent), who, true);
@@ -311,6 +311,18 @@ internal static class TrainerHooks
         if (gear.Length > 0) s.Borrow = gear.Equals("borrow", StringComparison.OrdinalIgnoreCase);
         if (gearEra.Length > 0) s.GearEra = gearEra;
         if (kind.Length > 0) s.Kind = kind;
+        if (lineup.Length > 0)                                   // "Boar:2,Neck:1" (as Add to line-up would build it); "none" clears
+        {
+            s.Lineup.Clear();
+            if (!lineup.Equals("none", StringComparison.OrdinalIgnoreCase))
+                foreach (var part in lineup.Split(','))
+                {
+                    var kv = part.Split(':');
+                    s.Monster = kv[0].Trim(); s.MonsterLabel = s.Monster;
+                    s.Count = kv.Length > 1 ? int.Parse(kv[1]) : 1;
+                    FightSetup.AddToLineup(s);
+                }
+        }
         FightSetup.Normalise(Player.m_localPlayer);
         if (FightSetup.IsOpen && ArenaTrainer.Instances.FirstOrDefault(t => t != null && t.InArena) is { } tr) FightSetup.Open(tr);
         return Say($"setup=[{s.Summary}] open={FightSetup.IsOpen}");
@@ -639,6 +651,115 @@ internal static class TrainerHooks
     {
         var (perfect, good) = Config.TrainerSettings.ComboWindows();
         return Say($"perfect={perfect:0.00} good={good:0.00}");
+    }
+
+    /// <summary>A mixed fight, "Boar:2,Neck:1": how many came and of which kinds.</summary>
+    [TestHook("trainer.fightLineup")]
+    private static string FightLineup(string lineup = "Boar:2,Neck:1", int stars = 0)
+    {
+        var list = lineup.Split(',').Select(x => x.Split(':')).Select(kv => (kv[0].Trim(), kv[0].Trim(), kv.Length > 1 ? int.Parse(kv[1]) : 1)).ToList();
+        ArenaSession.FightLineup(list, stars);
+        var kinds = ArenaSession.Foes.Where(c => c != null).GroupBy(c => Utils.GetPrefabName(c.gameObject)).Select(g => $"{g.Key}:{g.Count()}");
+        return Say($"foes={ArenaSession.Foes.Count} kinds=[{string.Join(",", kinds.OrderBy(k => k))}] label=[{ArenaSession.LastFightLabel}] " +
+                   $"arenaFoes={ArenaSession.Foes.Count(c => c != null && Config.ArenaRules.IsArenaFoe(c))}");
+    }
+
+    /// <summary>A foe left behind by a player who has gone (owned by a player id nobody has).</summary>
+    [TestHook("trainer.orphanFoe")]
+    private static string OrphanFoe(string prefab = "Boar")
+    {
+        var p = Player.m_localPlayer ?? throw new InvalidOperationException("no player");
+        var centre = TrainerSpawner.ArenaCentre ?? throw new InvalidOperationException("no arena");
+        var at = ArenaPlace.FoeSpot(centre) + new Vector3(6f, 0f, 0f);
+        var go = UnityEngine.Object.Instantiate(ZNetScene.instance.GetPrefab(prefab), at, Quaternion.identity);
+        var c = go.GetComponent<Character>();
+        Config.ArenaRules.MarkFoe(c);
+        c.GetComponent<ZNetView>().GetZDO().Set(ArenaJanitor.FoeOfKey, 987654321L);
+        return Say($"orphan={prefab} at={at}");
+    }
+
+    /// <summary>Junk on the arena floor: dropped items (and a tombstone stand-in check: tombstones are never swept).</summary>
+    [TestHook("trainer.junk")]
+    private static string Junk(string prefab = "Wood", int count = 3)
+    {
+        var centre = TrainerSpawner.ArenaCentre ?? throw new InvalidOperationException("no arena");
+        var item = ObjectDB.instance.GetItemPrefab(prefab);
+        for (var i = 0; i < count; i++)
+            UnityEngine.Object.Instantiate(item, ArenaPlace.FoeSpot(centre) + new Vector3(i - count / 2f, 1f, -3f), Quaternion.identity);
+        return Say($"junk={count}x{prefab}");
+    }
+
+    /// <summary>Runs the arena cleanup now (force: skip the waits) and counts what is left in the arena.</summary>
+    [TestHook("trainer.janitor")]
+    private static string Janitor(bool force = true)
+    {
+        var centre = TrainerSpawner.ArenaCentre ?? throw new InvalidOperationException("no arena");
+        ArenaJanitor.Tick(centre, force);
+        int chars = 0, items = 0, players = 0, trainers = 0;
+        foreach (var c in Character.GetAllCharacters())
+        {
+            if (!ArenaPlace.IsInside(c.transform.position, centre) || c.transform.position.y < ArenaPlace.InteriorY) continue;
+            if (c is Player) players++;
+            else if (c.GetComponent<ArenaTrainer>()) trainers++;
+            else if (!c.IsDead()) chars++;
+        }
+        foreach (var d in UnityEngine.Object.FindObjectsByType<ItemDrop>(FindObjectsSortMode.None))
+            if (d != null && ArenaPlace.IsInside(d.transform.position, centre) && d.transform.position.y > ArenaPlace.InteriorY) items++;
+        return Say($"report=[{ArenaJanitor.LastReport}] monsters={chars} items={items} players={players} trainers={trainers} " +
+                   $"swept={ArenaJanitor.Swept} orphansSwept={ArenaJanitor.OrphansSwept}");
+    }
+
+    /// <summary>Trainer tokens: set them (set >= 0) and say how many.</summary>
+    [TestHook("trainer.tokens")]
+    private static string Tokens(int set = -1)
+    {
+        var p = Player.m_localPlayer ?? throw new InvalidOperationException("no player");
+        if (set >= 0) TrainerShop.SetTokens(p, set);
+        return Say($"tokens={TrainerShop.Tokens(p)} enabled={TrainerShop.Enabled}");
+    }
+
+    /// <summary>Opens the shop (open=true) and lists what it sells this player.</summary>
+    [TestHook("trainer.shop")]
+    private static string Shop(bool open = true, bool close = false)
+    {
+        var p = Player.m_localPlayer ?? throw new InvalidOperationException("no player");
+        if (close) TrainerShop.Close();
+        else if (open) TrainerShop.Open(p, ArenaTrainer.Instances.FirstOrDefault(t => t != null));
+        var all = TrainerShop.Wares.Select(w => w.Prefab);
+        var listed = TrainerShop.Listed(p).Select(w => w.Prefab).ToList();
+        return Say($"open={TrainerShop.IsOpen} listed=[{string.Join(",", listed)}] missing=[{string.Join(",", all.Where(x => !listed.Contains(x)))}]");
+    }
+
+    /// <summary>Buys a ware: why not, or bought; tokens after and how many of the item you carry.</summary>
+    [TestHook("trainer.buy")]
+    private static string Buy(string prefab = "HelmetYule")
+    {
+        var p = Player.m_localPlayer ?? throw new InvalidOperationException("no player");
+        var w = TrainerShop.Wares.First(x => x.Prefab == prefab);
+        var why = TrainerShop.Buy(p, w);
+        var have = p.GetInventory().GetAllItems().Where(i => i.m_dropPrefab != null && i.m_dropPrefab.name == prefab).Sum(i => i.m_stack);
+        return Say($"result=[{why ?? "bought"}] tokens={TrainerShop.Tokens(p)} have={have}");
+    }
+
+    /// <summary>Takes a bought item back out of the pack (tests put the character back).</summary>
+    [TestHook("trainer.dropItem")]
+    private static string DropItem(string prefab = "HelmetYule")
+    {
+        var p = Player.m_localPlayer ?? throw new InvalidOperationException("no player");
+        foreach (var i in p.GetInventory().GetAllItems().Where(i => i.m_dropPrefab != null && i.m_dropPrefab.name == prefab).ToList())
+        { if (p.IsItemEquiped(i)) p.UnequipItem(i, false); p.GetInventory().RemoveItem(i); }
+        return Say("removed");
+    }
+
+    /// <summary>Missions: which of the visible ones are done (prefix filters), and forgets them (forget=true).</summary>
+    [TestHook("trainer.missions")]
+    private static string MissionsState(string prefix = "tier_", bool forget = false)
+    {
+        var p = Player.m_localPlayer ?? throw new InvalidOperationException("no player");
+        if (forget) p.m_customData["DCT_Missions"] = string.Join(",", Missions.Done(p).Where(x => !x.StartsWith(prefix)));
+        var visible = Missions.Visible(p);
+        var done = Missions.Done(p).Where(x => x.StartsWith(prefix)).OrderBy(x => x);
+        return Say($"visible={visible.Count} tiers=[{string.Join(",", visible.Select(m => m.Biome).Where(b => b.Length > 0).Distinct())}] done=[{string.Join(",", done)}]");
     }
 
     /// <summary>Completes a mission (as earning it would): whether it counted.</summary>

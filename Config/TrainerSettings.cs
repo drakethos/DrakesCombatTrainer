@@ -54,7 +54,7 @@ internal static class TrainerSettings
 
     // ---- arena -----------------------------------------------------------------------------------------------------
     public static Synced<bool> BlockSkillGain = null!, MonstersDropLoot = null!, BossKillCredit = null!, MonsterKillCredit = null!;
-    public static Synced<int> MaxMonstersPerFight = null!, MaxMonsterStars = null!, MaxSparMinutes = null!;
+    public static Synced<int> MaxMonstersPerFight = null!, MaxMonsterStars = null!, MaxSparMinutes = null!, ArenaCleanupSeconds = null!, TokenRewardPercent = null!;
     public static Synced<string> TrainerDifficulties = null!;
     public static Synced<bool> StonesTrainer = null!, RealDeath = null!, DeathSkillLoss = null!, ArenaPvp = null!;
     public static Synced<BossPractice> BossPracticeMode = null!;
@@ -109,6 +109,14 @@ internal static class TrainerSettings
         MaxSparMinutes = new(c.Bind("3 - Arena", "MaxSparMinutes", 10,
             new ConfigDescription("The longest one spar with the Trainer (or a combo-practice session) lasts before he calls it." + sync,
                 new AcceptableValueRange<int>(1, 60))));
+        ArenaCleanupSeconds = new(c.Bind("3 - Arena", "ArenaCleanupSeconds", 60,
+            new ConfigDescription("Once nobody has been in the arena this long, everything left in it (monsters, loot, dropped items) is " +
+                "cleared. Monsters whose player has left are cleared sooner, even while others fight. 0 = never." + sync,
+                new AcceptableValueRange<int>(0, 3600))));
+        TokenRewardPercent = new(c.Bind("3 - Arena", "TokenRewardPercent", 100,
+            new ConfigDescription("Missions pay Trainer tokens, spent at the Trainer on cosmetic swag and a few pricey useful things " +
+                "(nothing past the biomes you have opened). 100 = normal, 200 = double, 0 = no tokens and no shop." + sync,
+                new AcceptableValueRange<int>(0, 500))));
         TrainerDifficulties = new(c.Bind("3 - Arena", "TrainerDifficulties", string.Join(", ", FighterProfile.All.Select(f => f.Name)),
             "Which difficulties the Trainer and the Bjorn fighter offer (comma-separated)." + sync));
         StonesTrainer = new(c.Bind("3 - Arena", "StonesTrainer", true,

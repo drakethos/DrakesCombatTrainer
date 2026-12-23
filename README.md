@@ -17,6 +17,8 @@ everything up instead, so veterans can practice freely on a fresh world.
   human speed and leave fair openings to punish.
 - **Fight monsters on demand**: nearly every creature of each biome you've unlocked, the big ones included (Troll,
   Abomination, Stone Golem, Lox, Gjall, Morgen, Fallen Valkyrie...), by count and stars.
+- **Mix and match**: build a line-up of different monsters (a couple of Boars and a Neck, Draugr with a Wraith...) and
+  fight them all at once.
 - **Fight the bosses**: Eikthyr, The Elder, Bonemass, Moder, Yagluth, The Queen and Fader, one at a time, once you have
   beaten them (or the next one you're about to face, if the server allows it).
 - **3, 2, 1, FIGHT!**: every fight starts with a countdown.
@@ -26,6 +28,9 @@ everything up instead, so veterans can practice freely on a fresh world.
 - **Practice death**: you drop, he patches you up, and you choose to go again, try something else or go home.
 - **Never stuck**: you can always talk to him, even mid-fight ("Yeah?": stop, go home, or keep going). A spar ends by
   itself if it runs too long, if you've left, or if it was left over from a crash or relog.
+- **A clean arena**: walk out mid-fight and the monsters and junk you leave behind are cleared once the arena is empty.
+  If you log out or leave while others are still fighting, your monsters are cleared on their own. Tombstones are never
+  touched.
 
 ![The Trainer's menu in the arena](https://raw.githubusercontent.com/drakethos/DrakesCombatTrainer/main/docs/screenshots/arena-menu.png)
 
@@ -38,7 +43,11 @@ everything up instead, so veterans can practice freely on a fresh world.
 - **Live calls** on defence and offence: PERFECT parries, blocks, clean rolls, TOO SOON / TOO SLOW, GUARD BROKEN,
   PUNISH! and LATE PUNISH.
 - **A results card** after each fight: 0 to 5 stars, a rank from S to D, your best, and every call counted.
-- **Missions** saved on your character, and tips from your last fight.
+- **Missions** saved on your character, and tips from your last fight. Each biome you've opened adds its own tier of
+  missions (win against its monsters, handle a crowd of them, earn an A, beat its boss in a rematch).
+- **Trainer tokens**: missions pay tokens, worth more in the later biomes. Trade them with the Trainer for swag (hats,
+  capes, fine clothes, Odin's hood and cape) or, for a lot, something useful (meads, coins), never anything past the
+  biomes you've reached.
 
 ![The results card](https://raw.githubusercontent.com/drakethos/DrakesCombatTrainer/main/docs/screenshots/results.png)
 
@@ -96,6 +105,8 @@ display settings are always each player's own.
 | MaxMonstersPerFight | 5 | Most monsters in one fight (1 to 10). Bosses are always one at a time. |
 | MaxMonsterStars | 2 | Highest star level offered (0 to 2). |
 | MaxSparMinutes | 10 | The longest one spar (or combo-practice session) lasts before the Trainer calls it. |
+| ArenaCleanupSeconds | 60 | Once nobody has been in the arena this long, leftover monsters, loot and dropped items are cleared. Monsters whose player left go sooner. 0 = never. |
+| TokenRewardPercent | 100 | Trainer tokens paid for missions (200 = double). 0 = no tokens and no shop. |
 | TrainerDifficulties | all | Which difficulties are offered (Twig, Trained, Fighter, Veteran). |
 | StonesTrainer | on | The Trainer stands at the spawn stones. Off: no Trainer there (and so no way into the arena). |
 

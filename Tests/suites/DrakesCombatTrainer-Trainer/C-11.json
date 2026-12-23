@@ -1,0 +1,147 @@
+{
+  "name": "C-11 Trainer tokens and the shop",
+  "description": "Tokens buy swag and pricey useful things, never past your opened biomes; not enough tokens, borrowed gear on, or rewards off (TokenRewardPercent 0) all refuse.",
+  "setup": {
+    "hostile": 0
+  },
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow",
+      "contains": "went=True",
+      "stop": true
+    },
+    {
+      "do": "wait",
+      "seconds": 6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.toughen"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.tokens",
+      "args": {
+        "set": 0
+      },
+      "contains": "tokens=0 enabled=True"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.shop",
+      "regex": "open=True listed=\\[.*MeadHealthMinor.*\\].*",
+      "label": "the shop opens"
+    },
+    {
+      "do": "screenshot",
+      "name": "trainer-shop"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.shop",
+      "regex": "open=True listed=\\[(?:(?!MeadHealthMajor)[^\\]])*\\] missing=\\[.*MeadHealthMajor.*",
+      "label": "nothing past your biomes (no major mead in the Meadows)"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.buy",
+      "args": {
+        "prefab": "MeadHealthMinor"
+      },
+      "contains": "result=[You need 60 more tokens.]"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.tokens",
+      "args": {
+        "set": 200
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.buy",
+      "args": {
+        "prefab": "MeadHealthMinor"
+      },
+      "contains": "result=[bought] tokens=140 have=3",
+      "label": "bought for 60"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.borrow",
+      "args": {
+        "kind": "Sword"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.buy",
+      "args": {
+        "prefab": "MeadHealthMinor"
+      },
+      "contains": "Give back the borrowed gear first",
+      "label": "not into the borrowed pack"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.giveBack"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.config",
+      "args": {
+        "key": "TokenRewardPercent",
+        "value": "0"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.buy",
+      "args": {
+        "prefab": "MeadHealthMinor"
+      },
+      "contains": "shop is closed",
+      "label": "rewards off: shop closed"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.shop",
+      "args": {
+        "close": true
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.dropItem",
+      "args": {
+        "prefab": "MeadHealthMinor"
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.tokens",
+      "args": {
+        "set": 0
+      }
+    },
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    }
+  ]
+}

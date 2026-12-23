@@ -57,7 +57,7 @@ internal static class TrainerMenu
             new("Any tips?", Do(() => Tips(t))),
             new("How am I doing?", Do(() => Progress(t, p))),
             new("Missions", Do(() => { if (p != null) Missions.ShowList(p); })),
-        });
+        }.Concat(TrainerShop.Enabled ? new[] { new DrakeMenuAction("Trade tokens", Do(() => { if (p != null) TrainerShop.Open(p, t); })) } : System.Array.Empty<DrakeMenuAction>()).ToList());
     }
 
     private static void OpenArena(ArenaTrainer t)
@@ -72,6 +72,7 @@ internal static class TrainerMenu
             actions.Add(new DrakeMenuAction("Give back the borrowed gear", Do(() => { ArenaSession.GiveBack(); t.Say("Your own kit, as you left it."); })));
         actions.Add(new DrakeMenuAction("Any tips?", Do(() => Tips(t))));
         actions.Add(new DrakeMenuAction("Missions", Do(() => { if (Player.m_localPlayer is { } me) Missions.ShowList(me); })));
+        if (TrainerShop.Enabled) actions.Add(new DrakeMenuAction("Trade tokens", Do(() => { if (Player.m_localPlayer is { } me) TrainerShop.Open(me, t); })));
         actions.Add(new DrakeMenuAction("Take me home", Do(ArenaSession.GoHome)));
         Show(ArenaTrainer.DisplayName, "What'll it be?", actions);
     }
@@ -143,7 +144,10 @@ internal static class TrainerMenu
     {
         if (p == null) return;
         var wins = ArenaSession.TotalWins(p);
-        var missions = Missions.Done(p).Count;
-        t.Say($"You've won {wins} fight{(wins == 1 ? "" : "s")} in my arena and finished {missions} of {Missions.All.Length} missions. You've made it as far as the {ArenaFoes.Furthest(p)}.", 8f);
+        var visible = Missions.Visible(p);
+        var done = Missions.Done(p);
+        var missions = visible.Count(m => done.Contains(m.Id));
+        var tokens = TrainerShop.Enabled ? $" You've {TrainerShop.Tokens(p)} tokens to spend." : "";
+        t.Say($"You've won {wins} fight{(wins == 1 ? "" : "s")} in my arena and finished {missions} of {visible.Count} missions. You've made it as far as the {ArenaFoes.Furthest(p)}.{tokens}", 8f);
     }
 }

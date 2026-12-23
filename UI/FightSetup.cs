@@ -28,12 +28,17 @@ internal static class FightSetup
         public int Count = 1, Stars;
         public bool Borrow;
         public string GearEra = "", Kind = "";
+        /// <summary>A mixed fight: kinds of monster with a count each (empty: just <see cref="Monster"/> x <see cref="Count"/>).</summary>
+        public List<(string Prefab, string Label, int Count)> Lineup = new();
+
+        public int LineupTotal => Lineup.Sum(e => e.Count);
+        public string MonstersText => Lineup.Count > 0 ? string.Join(", ", Lineup.Select(e => $"{e.Count} x {e.Label}")) : $"{Count} x {MonsterLabel}";
 
         public string Summary => Who switch
         {
             Opponent.Trainer => $"the Trainer ({Difficulty}, {TheirEra} blows)",
             Opponent.Bjorn => $"a Bjorn fighter ({Difficulty}, {TheirEra} kit)",
-            _ => $"{Count} x {MonsterLabel}{(Stars > 0 ? $" {Stars}*" : "")}",
+            _ => $"{MonstersText}{(Stars > 0 ? $" {Stars}*" : "")}",
         } + (Borrow ? $"; you borrow {GearEra}: {Kind}" : "; your own gear");
     }
 
@@ -89,6 +94,18 @@ internal static class FightSetup
         s.Count = Mathf.Clamp(s.Count, 1, boss ? 1 : TrainerSettings.MaxMonstersPerFight.Value);
         s.Stars = Mathf.Clamp(s.Stars, 0, boss ? 0 : TrainerSettings.MaxMonsterStars.Value);
         if (!TrainerSettings.AllowBorrowedGear.Value) s.Borrow = false;
+
+        // the line-up: only monsters this player may fight, never past the fight limit
+        var open = ArenaFoes.Open(p).SelectMany(b => Choices(b, p)).Where(c => !c.Boss).Select(c => c.Prefab).ToHashSet();
+        s.Lineup.RemoveAll(e => !open.Contains(e.Prefab));
+        var room = TrainerSettings.MaxMonstersPerFight.Value;
+        for (var i = 0; i < s.Lineup.Count; i++)
+        {
+            var n = Math.Min(s.Lineup[i].Count, room);
+            s.Lineup[i] = (s.Lineup[i].Prefab, s.Lineup[i].Label, n);
+            room -= n;
+        }
+        s.Lineup.RemoveAll(e => e.Count <= 0);
     }
 
     /// <summary>What you may pick in a biome: its monsters the game has, then its boss once open.</summary>
@@ -210,6 +227,43 @@ internal static class FightSetup
             row.Add(stars.Root);
         }
         body.Add(row);
+
+        // mix and match: add the pick to a line-up (different monsters in one fight)
+        var max = TrainerSettings.MaxMonstersPerFight.Value;
+        var lineRow = new VisualElement().Row();
+        lineRow.style.marginTop = 6;
+        lineRow.style.flexWrap = Wrap.Wrap;
+        var add = UkControls.MakeButton(s.Lineup.Count == 0 ? "+ Add to line-up" : "+ Add", () => Set(() => AddToLineup(s)), UkButtonKind.Secondary);
+        add.SetEnabled(s.LineupTotal < max && s.Monster.Length > 0);
+        lineRow.Add(add);
+        foreach (var e in s.Lineup.ToList())
+        {
+            var chip = UkControls.MakeButton($"{e.Count} x {e.Label}  ✕", () => Set(() => s.Lineup.Remove(e)), UkButtonKind.Ghost);
+            chip.style.marginLeft = 6;
+            lineRow.Add(chip);
+        }
+        if (s.Lineup.Count > 0)
+        {
+            var clear = UkControls.MakeButton("Clear", () => Set(() => s.Lineup.Clear()), UkButtonKind.Ghost);
+            clear.style.marginLeft = 6;
+            lineRow.Add(clear);
+        }
+        body.Add(lineRow);
+        body.Add(Note(s.Lineup.Count > 0
+            ? $"FIGHT! sends your line-up ({s.LineupTotal} of {max}). Click one to take it out."
+            : $"Mix it up: pick a monster and how many, add it, then pick another (up to {max} in all)."));
+    }
+
+    /// <summary>Adds the picked monster and count to the line-up (merged with the same kind; never past the fight limit).</summary>
+    public static void AddToLineup(State s)
+    {
+        if (s.Monster.Length == 0 || ArenaFoes.IsBoss(s.Monster)) return;
+        var room = TrainerSettings.MaxMonstersPerFight.Value - s.LineupTotal;
+        var n = Math.Min(s.Count, room);
+        if (n <= 0) return;
+        var i = s.Lineup.FindIndex(e => e.Prefab == s.Monster);
+        if (i >= 0) s.Lineup[i] = (s.Monster, s.MonsterLabel, s.Lineup[i].Count + n);
+        else s.Lineup.Add((s.Monster, s.MonsterLabel, n));
     }
 
     // ---- building blocks -----------------------------------------------------------------------------------------------
@@ -341,7 +395,7 @@ internal static class FightSetup
         else if (RentalLayer.Active) ArenaSession.GiveBack();
         if (!startFight) { _trainer.Say(s.Borrow ? "There. Don't scratch it, and it stays here." : "Your own kit, then."); return; }
         Last = new State { Who = s.Who, Difficulty = s.Difficulty, TheirEra = s.TheirEra, Biome = s.Biome, Monster = s.Monster, MonsterLabel = s.MonsterLabel,
-                           Count = s.Count, Stars = s.Stars, Borrow = s.Borrow, GearEra = s.GearEra, Kind = s.Kind };
+                           Count = s.Count, Stars = s.Stars, Borrow = s.Borrow, GearEra = s.GearEra, Kind = s.Kind, Lineup = s.Lineup.ToList() };
         Start(s, _trainer);
     }
 
@@ -352,7 +406,11 @@ internal static class FightSetup
         {
             case Opponent.Trainer: ArenaSession.FightTrainer(trainer, s.Difficulty, s.TheirEra); break;
             case Opponent.Bjorn: ArenaSession.FightBjorn(s.Difficulty, s.TheirEra); trainer.Say("Here he comes!"); break;
-            default: ArenaSession.FightMonsters(s.Monster, s.MonsterLabel, s.Count, s.Stars); trainer.Say("Here they come!"); break;
+            default:
+                if (s.Lineup.Count > 0 && !ArenaFoes.IsBoss(s.Monster)) ArenaSession.FightLineup(s.Lineup, s.Stars);   // a boss pick: the boss, alone
+                else ArenaSession.FightMonsters(s.Monster, s.MonsterLabel, s.Count, s.Stars);
+                trainer.Say("Here they come!");
+                break;
         }
     });
 }

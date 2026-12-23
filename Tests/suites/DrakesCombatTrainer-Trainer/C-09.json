@@ -1,0 +1,137 @@
+{
+  "name": "C-09 Arena cleanup: leftovers swept, foes of a player who left removed",
+  "description": "A foe whose player has gone is removed even while you fight. Once nobody is in the arena, leftover monsters and dropped items are cleared; players and the Trainer stay.",
+  "setup": {
+    "hostile": 0
+  },
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow",
+      "contains": "went=True",
+      "stop": true
+    },
+    {
+      "do": "wait",
+      "seconds": 6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.toughen"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.fight",
+      "args": {
+        "prefab": "Boar",
+        "count": 2
+      },
+      "regex": "foes=2 .*arenaFoe=True.*"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.orphanFoe",
+      "args": {
+        "prefab": "Neck"
+      },
+      "contains": "orphan=Neck"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.janitor",
+      "args": {
+        "force": false
+      },
+      "regex": ".*players=1 .*",
+      "label": "first look: the orphan is noticed, not yet swept"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.janitor",
+      "args": {
+        "force": true
+      },
+      "regex": ".*orphansSwept=1 .*",
+      "label": "the foe of a player who left is removed"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.janitor",
+      "args": {
+        "force": true
+      },
+      "regex": ".* monsters=2 .*",
+      "label": "your own fight is untouched"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.junk",
+      "args": {
+        "prefab": "Wood",
+        "count": 3
+      },
+      "contains": "junk=3"
+    },
+    {
+      "do": "screenshot",
+      "name": "arena-before-cleanup"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 8
+    },
+    {
+      "do": "hook",
+      "name": "trainer.janitor",
+      "args": {
+        "force": true
+      },
+      "regex": "report=\\[empty swept=[1-9]\\d*\\].*",
+      "label": "nobody in the arena: leftovers swept"
+    },
+    {
+      "do": "wait",
+      "seconds": 3
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow",
+      "contains": "went=True"
+    },
+    {
+      "do": "wait",
+      "seconds": 6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.janitor",
+      "args": {
+        "force": false
+      },
+      "regex": ".*monsters=0 items=0 players=1 trainers=1.*",
+      "label": "clean arena; the Trainer still at his post"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    }
+  ]
+}

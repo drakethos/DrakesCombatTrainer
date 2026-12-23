@@ -17,22 +17,54 @@ internal static class Missions
     internal sealed class Mission
     {
         public string Id = "", Title = "", Goal = "";
+        /// <summary>Trainer tokens it pays (before TokenRewardPercent).</summary>
+        public int Tokens = 3;
+        /// <summary>The biome tier it belongs to ("" = the basics); listed once that biome is open to you.</summary>
+        public string Biome = "";
     }
 
-    public static readonly Mission[] All =
+    private static readonly Mission[] Basics =
     {
         new() { Id = "first_win", Title = "First Blood", Goal = "Win a fight in the arena." },
         new() { Id = "first_parry", Title = "Steady Shield", Goal = "Land a PERFECT! parry." },
         new() { Id = "combo3", Title = "In the Rhythm", Goal = "Reach a x3 combo." },
         new() { Id = "dodge5", Title = "Light Feet", Goal = "Get 5 DODGE! in one fight." },
         new() { Id = "punisher", Title = "Punisher", Goal = "Land 3 hits while one foe reels." },
-        new() { Id = "untouched", Title = "Untouchable", Goal = "Win a fight without losing any health." },
-        new() { Id = "beat_trainer", Title = "The Student", Goal = "Make the Trainer yield." },
-        new() { Id = "s_rank", Title = "S Rank", Goal = "Earn an S rank." },
+        new() { Id = "untouched", Title = "Untouchable", Goal = "Win a fight without losing any health.", Tokens = 6 },
+        new() { Id = "beat_trainer", Title = "The Student", Goal = "Make the Trainer yield.", Tokens = 6 },
+        new() { Id = "s_rank", Title = "S Rank", Goal = "Earn an S rank.", Tokens = 8 },
         new() { Id = "combo_first", Title = "Muscle Memory", Goal = "Finish a combo practice." },
         new() { Id = "combo_record", Title = "Your Own Style", Goal = "Record a combo of your own." },
-        new() { Id = "combo_5star", Title = "Flawless Flow", Goal = "Score five stars on a combo." },
+        new() { Id = "combo_5star", Title = "Flawless Flow", Goal = "Score five stars on a combo.", Tokens = 6 },
     };
+
+    /// <summary>Four per biome, worth more the further the biome: win against its monsters, take on a crowd of them
+    /// keeping half your health, earn an A against them, and beat its boss in practice.</summary>
+    private static IEnumerable<Mission> TierMissions()
+    {
+        for (var i = 0; i < ArenaFoes.Biomes.Length; i++)
+        {
+            var b = ArenaFoes.Biomes[i];
+            var id = TierId(b);
+            var step = i * 2;
+            yield return new Mission { Id = id + "_win", Biome = b.Name, Tokens = 5 + step, Title = $"{b.Name}: Blooded", Goal = $"Win a fight against {b.Name} monsters." };
+            yield return new Mission { Id = id + "_crowd", Biome = b.Name, Tokens = 8 + step, Title = $"{b.Name}: Crowd Control", Goal = $"Beat 3 or more {b.Name} monsters in one fight, keeping half your health." };
+            yield return new Mission { Id = id + "_rank", Biome = b.Name, Tokens = 10 + step, Title = $"{b.Name}: Seasoned", Goal = $"Earn an A or S rank against {b.Name} monsters." };
+            if (b.Bosses.Length > 0)
+                yield return new Mission { Id = id + "_boss", Biome = b.Name, Tokens = 15 + 3 * i, Title = $"{b.Name}: Rematch", Goal = $"Beat {b.Bosses[0].Label} in the arena." };
+        }
+    }
+
+    private static string TierId(ArenaFoes.Biome b) => "tier_" + b.Name.ToLowerInvariant().Replace(' ', '_');
+
+    public static readonly Mission[] All = Basics.Concat(TierMissions()).ToArray();
+
+    /// <summary>The missions this player can see: the basics and the tiers of every biome open to them.</summary>
+    public static List<Mission> Visible(Player? p)
+    {
+        var open = ArenaFoes.Open(p).Select(b => b.Name).ToHashSet();
+        return All.Where(m => m.Biome.Length == 0 || open.Contains(m.Biome)).ToList();
+    }
 
     private const string Key = "DCT_Missions";
 
@@ -49,10 +81,11 @@ internal static class Missions
         p.m_customData[Key] = string.Join(",", done);
         var m = All.FirstOrDefault(x => x.Id == id);
         var title = m?.Title ?? id;
+        var paid = m != null ? TrainerShop.Pay(p, m.Tokens) : 0;
         // after the call that earned it has had its moment (a call on screen is replaced by the next one)
-        var goal = m?.Goal ?? "";
+        var goal = (m?.Goal ?? "") + (paid > 0 ? $"  +{paid} Trainer tokens" : "");
         ArenaSession.Instance?.StartCoroutine(Announce(title, goal));
-        TrainerPlugin.Log.LogInfo($"Mission complete: {title} ({done.Count}/{All.Length}).");
+        TrainerPlugin.Log.LogInfo($"Mission complete: {title} ({done.Count}/{All.Length}), +{paid} tokens.");
     }
 
     private static System.Collections.IEnumerator Announce(string title, string goal)
@@ -60,6 +93,14 @@ internal static class Missions
         yield return new WaitForSecondsRealtime(1.2f);
         DrakeJudgment.Show("MISSION COMPLETE", new Color(1f, 0.85f, 0.3f), title, 0, 2.2f, 56f);
         DrakeMessage.Show(goal, DrakeMessageKind.Success, $"Mission complete: {title}", 5f);
+    }
+
+    /// <summary>The biome whose monsters made up the whole of the last fight (null: mixed biomes, the Trainer or a Bjorn).</summary>
+    private static ArenaFoes.Biome? FightBiome()
+    {
+        if (ArenaSession.FightPrefabs.Count == 0) return null;
+        return ArenaFoes.Biomes.FirstOrDefault(b =>
+            ArenaSession.FightPrefabs.All(x => b.Foes.Any(f => f.Prefab == x) || b.Bosses.Any(f => f.Prefab == x)));
     }
 
     // ---- what ticks them -----------------------------------------------------------------------------------------------
@@ -83,6 +124,13 @@ internal static class Missions
         if (f.DamageTaken <= 0.5f) Complete(p, "untouched");
         if (f.Label == "the Trainer") Complete(p, "beat_trainer");
         if (f.Rank == "S") Complete(p, "s_rank");
+
+        if (FightBiome() is not { } b) return;
+        var id = TierId(b);
+        if (ArenaSession.FightPrefabs.Any(ArenaFoes.IsBoss)) { Complete(p, id + "_boss"); return; }
+        Complete(p, id + "_win");
+        if (ArenaSession.LastFoeCount >= 3 && f.DamageTaken <= f.MaxHealth * 0.5f) Complete(p, id + "_crowd");
+        if (f.Rank is "A" or "S") Complete(p, id + "_rank");
     }
 
     public static void OnCombo(Player p, ComboJudge.Result r)
@@ -99,11 +147,22 @@ internal static class Missions
     {
         _window?.CloseSilent();
         var done = Done(p);
-        var w = new UkWindow("dct_missions", 520, UkWindow.DialogLayer, dim: true, draggable: false);
+        var list = Visible(p);
+        var w = new UkWindow("dct_missions", 560, UkWindow.DialogLayer, dim: true, draggable: false);
         _window = w;
-        w.SetHeader("Missions", $"{done.Count} of {All.Length} done");
-        foreach (var m in All)
+        w.SetHeader("Missions", $"{list.Count(m => done.Contains(m.Id))} of {list.Count} done" +
+                                (TrainerShop.Enabled ? $"  ·  {TrainerShop.Tokens(p)} Trainer tokens" : ""));
+        var scroll = new ScrollView(ScrollViewMode.Vertical);
+        scroll.style.maxHeight = 560;
+        w.Body.Add(scroll);
+        var section = "";
+        foreach (var m in list)
         {
+            if (m.Biome != section || (section == "" && m == list[0]))
+            {
+                section = m.Biome;
+                scroll.Add(UkControls.Text(section.Length == 0 ? "The basics" : section, 15, UkTheme.TextMuted, heading: true, wrap: false));
+            }
             var ok = done.Contains(m.Id);
             var row = new VisualElement().Row().Pad(6, 4);
             var mark = UkControls.Text(ok ? "✔" : "○", 22, ok ? UkTheme.Ok : UkTheme.TextMuted, heading: true, wrap: false);
@@ -114,7 +173,13 @@ internal static class Missions
             col.Add(UkControls.Text(m.Title, 17, ok ? UkTheme.Gold : UkTheme.Text, heading: true, wrap: false));
             col.Add(UkControls.Text(m.Goal, 14, ok ? UkTheme.TextMuted : UkTheme.TextBody));
             row.Add(col);
-            w.Body.Add(row);
+            if (TrainerShop.Enabled)
+            {
+                var pay = UkControls.Text($"{TrainerShop.Scaled(m.Tokens)} ◆", 15, ok ? UkTheme.TextMuted : UkTheme.Gold, heading: true, wrap: false);
+                pay.style.width = 56;
+                row.Add(pay);
+            }
+            scroll.Add(row);
         }
         w.Footer.Add(UkControls.Spacer());
         w.Footer.Add(UkControls.MakeButton("Close", () => w.Close(), UkButtonKind.Primary));
