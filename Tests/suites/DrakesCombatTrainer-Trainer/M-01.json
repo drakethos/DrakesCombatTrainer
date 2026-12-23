@@ -1,0 +1,244 @@
+{
+  "name": "M-01 The Trainer's own model",
+  "description": "He is drawn with his own short, stout body and sword on the game's materials; the Player's body stays hidden and full size, so nothing about how he fights changes.",
+  "steps": [
+    {
+      "do": "hook",
+      "name": "trainer.configReset",
+      "contains": "settings reset"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goStones"
+    },
+    {
+      "do": "wait",
+      "seconds": 12
+    },
+    {
+      "do": "hook",
+      "name": "trainer.model",
+      "args": {
+        "arena": false
+      },
+      "contains": "model=True",
+      "label": "he is drawn with his own model",
+      "stop": true
+    },
+    {
+      "do": "hook",
+      "name": "trainer.model",
+      "args": {
+        "arena": false
+      },
+      "contains": "playerPartsDrawn=0",
+      "label": "none of the Player's body or worn gear is drawn"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.model",
+      "args": {
+        "arena": false
+      },
+      "contains": "playerBody=True",
+      "label": "collider and size are still a player's"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.model",
+      "args": {
+        "arena": false
+      },
+      "regex": ".*height=1\\.[45]\\d .*",
+      "label": "short: about 1.5 m"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.model",
+      "args": {
+        "arena": false
+      },
+      "regex": ".*soles=-?0\\.0\\d .*",
+      "label": "his feet are on the ground"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.stonesTrainer",
+      "as": "trainer"
+    },
+    {
+      "do": "face",
+      "target": "trainer"
+    },
+    {
+      "do": "screenshot",
+      "name": "model-at-stones"
+    },
+    {
+      "do": "wait",
+      "seconds": 0.6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.portrait",
+      "args": {
+        "name": "left",
+        "frames": 1,
+        "swing": false,
+        "yaw": 50,
+        "distance": 3.2,
+        "height": 0.8,
+        "fov": 34,
+        "arena": false
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 0.6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.portrait",
+      "args": {
+        "name": "back",
+        "frames": 1,
+        "swing": false,
+        "yaw": 180,
+        "distance": 3.2,
+        "height": 0.8,
+        "fov": 34,
+        "arena": false
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 0.6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.portrait",
+      "args": {
+        "name": "face",
+        "frames": 1,
+        "swing": false,
+        "yaw": 20,
+        "distance": 1.5,
+        "height": 1.25,
+        "fov": 28,
+        "arena": false
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 0.6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.goArenaNow",
+      "contains": "went=True",
+      "stop": true
+    },
+    {
+      "do": "wait",
+      "seconds": 6
+    },
+    {
+      "do": "hook",
+      "name": "trainer.model",
+      "contains": "sword=RightHand_Attach",
+      "label": "sword in hand in the arena"
+    },
+    {
+      "do": "hook",
+      "name": "trainer.portrait",
+      "args": {
+        "name": "arena-front",
+        "frames": 1,
+        "swing": false,
+        "yaw": 10,
+        "distance": 3.4,
+        "height": 0.85,
+        "fov": 34
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "trainer.portrait",
+      "args": {
+        "name": "arena-face",
+        "frames": 1,
+        "swing": false,
+        "yaw": 12,
+        "distance": 1.5,
+        "height": 1.25,
+        "fov": 28
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 0.8
+    },
+    {
+      "do": "hook",
+      "name": "trainer.portrait",
+      "args": {
+        "name": "swing",
+        "frames": 8,
+        "interval": 0.15,
+        "yaw": 35,
+        "distance": 4.2,
+        "height": 0.9
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 2.5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.portrait",
+      "args": {
+        "name": "block",
+        "frames": 2,
+        "interval": 0.5,
+        "yaw": 35,
+        "distance": 3.4,
+        "height": 0.8,
+        "swing": false,
+        "act": "block"
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 2
+    },
+    {
+      "do": "hook",
+      "name": "trainer.portrait",
+      "args": {
+        "name": "roll",
+        "frames": 6,
+        "interval": 0.15,
+        "yaw": 90,
+        "distance": 4.5,
+        "height": 0.7,
+        "swing": false,
+        "act": "roll"
+      }
+    },
+    {
+      "do": "wait",
+      "seconds": 2.5
+    },
+    {
+      "do": "hook",
+      "name": "trainer.model",
+      "regex": ".*soles=-?0\\.0\\d .*playerBody=True.*",
+      "label": "back on his feet after the roll"
+    }
+  ]
+}

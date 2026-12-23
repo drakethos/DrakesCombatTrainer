@@ -150,16 +150,16 @@ internal static class ComboHooks
     /// </summary>
     [TestHook("trainer.portrait")]
     private static string Portrait(string name = "trainer", int frames = 8, float interval = 0.12f, float yaw = 35f,
-                                   float distance = 3.4f, float height = 1.25f, float fov = 34f, bool swing = true, int size = 1024)
+                                   float distance = 3.4f, float height = 1.25f, float fov = 34f, bool swing = true, int size = 1024, bool arena = true, string act = "")
     {
-        var t = Trainer() ?? ArenaTrainer.Instances.FirstOrDefault(x => x != null) ?? throw new InvalidOperationException("no trainer");
-        ArenaSession.Instance!.StartCoroutine(Shoot(t, name, frames, interval, yaw, distance, height, fov, swing, size));
+        var t = ArenaTrainer.Instances.FirstOrDefault(x => x != null && x.InArena == arena) ?? ArenaTrainer.Instances.FirstOrDefault(x => x != null) ?? throw new InvalidOperationException("no trainer");
+        ArenaSession.Instance!.StartCoroutine(Shoot(t, name, frames, interval, yaw, distance, height, fov, swing, size, act));
         var dir = Path.Combine(TrainerPlugin.ConfigDir, "portraits");
         return Say($"shooting {frames} frames to {dir}");
     }
 
     private static IEnumerator Shoot(ArenaTrainer t, string name, int frames, float interval, float yaw, float distance, float height,
-                                     float fov, bool swing, int size)
+                                     float fov, bool swing, int size, string act)
     {
         var ai = t.GetComponent<TrainerAI>();
         var before = ai.m_mode;
@@ -183,7 +183,9 @@ internal static class ComboHooks
         var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
 
         var start = Time.time;
-        if (swing) t.StartAttack(null, false);
+        if (swing) t.StartAttack(null, act == "heavy");
+        else if (act == "block") t.SetBlocking(true);
+        else if (act == "roll") t.Dodge(t.transform.forward);
         for (var i = 0; i < frames; i++)
         {
             while (Time.time < start + i * interval) yield return null;
@@ -204,7 +206,7 @@ internal static class ComboHooks
         UnityEngine.Object.Destroy(rt);
         UnityEngine.Object.Destroy(tex);
         UnityEngine.Object.Destroy(go);
-        if (t != null) ai.m_mode = before;
+        if (t != null) { ai.m_mode = before; if (act == "block") t.SetBlocking(false); }
         Say($"portrait done: {frames} frames ({name})");
     }
 }

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The Trainer has his own model**: a short, stout, one-eyed old fighter with a grey-streaked red beard, scale armor,
+  battered pauldrons, a red coat and a notched bastard sword, instead of a player with gear thrown on. He uses the
+  player's own animations and Valheim's own materials. It is a look only: his collider, reach and moves are a player's.
 - **Arena cleanup**: once nobody has been in the arena for ArenaCleanupSeconds (60), leftover monsters, loot, dropped
   items and ragdolls are cleared. Monsters whose player left (walked out, logged out, crashed) are cleared after a short
   grace period, even while others fight. Tombstones, chests, built pieces, players and the Trainer are never touched.

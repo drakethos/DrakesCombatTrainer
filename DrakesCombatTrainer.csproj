@@ -11,6 +11,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The Trainer's model (shapes and UVs only; made by art/trainer/export.py). -->
+    <EmbeddedResource Include="Assets\trainer.bin" LogicalName="trainer.bin" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- No Libs package dependency: the Libs source it uses is copied into Libs/ (tools/vendor_libs.py) and compiled in. -->
     <Reference Include="BepInEx" HintPath="$(BepInExPath)\core\BepInEx.dll" Private="false" />
     <Reference Include="0Harmony" HintPath="$(BepInExPath)\core\0Harmony.dll" Private="false" />

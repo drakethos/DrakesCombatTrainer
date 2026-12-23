@@ -435,6 +435,18 @@ internal static class TrainerHooks
     private static GameObject ArenaTrainerObj() =>
         ArenaTrainer.Instances.FirstOrDefault(t => t != null && t.InArena)?.gameObject ?? throw new InvalidOperationException("no arena trainer");
 
+    /// <summary>His own model as drawn: size, soles, sword, and that the Player's body, size and collider are untouched.</summary>
+    [TestHook("trainer.model")]
+    private static string Model(bool arena = false)
+    {
+        var t = ArenaTrainer.Instances.FirstOrDefault(x => x != null && x.InArena == arena) ?? throw new InvalidOperationException("no trainer");
+        var m = t.GetComponent<TrainerModel>();
+        var c = t.GetComponent<CapsuleCollider>();
+        var p = ZNetScene.instance.GetPrefab("Player").GetComponent<CapsuleCollider>();
+        var same = Mathf.Approximately(c.height, p.height) && Mathf.Approximately(c.radius, p.radius) && c.center == p.center && t.transform.GetChild(0).localScale == ZNetScene.instance.GetPrefab("Player").transform.GetChild(0).localScale;
+        return Say(m == null ? "model=False" : $"model=True {m.Report} {m.Measure()} playerBody={same}");
+    }
+
     /// <summary>The Trainer's look and gear as drawn: hair, beard, colours, equipped items, visual scale, hover text, marker.</summary>
     [TestHook("trainer.look")]
     private static string Look(bool arena = false)

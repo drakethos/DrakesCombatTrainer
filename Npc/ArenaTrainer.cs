@@ -7,7 +7,8 @@ using UnityEngine;
 namespace DrakesCombatTrainer;
 
 /// <summary>
-/// The Trainer: a short, stout, red-bearded viking with the Player's body (built by Forge/TrainerCreatures.cs). One stands at
+/// The Trainer: a short, stout, one-eyed, red-bearded old fighter. Built on the Player (Forge/TrainerCreatures.cs) and drawn
+/// with his own model (<see cref="TrainerModel"/>). One stands at
 /// the spawn stones and one in the arena; the server places both (<see cref="TrainerSpawner"/>). Press E to talk
 /// (<see cref="TrainerTalk"/>).
 ///
@@ -20,9 +21,6 @@ public sealed class ArenaTrainer : TrainerBody
     public const string DisplayName = "the Trainer";
     public static float YieldAt = 0.15f;
 
-    /// <summary>Visual squash: a bit shorter and broader than a player.</summary>
-    public static readonly Vector3 Build = new(1.12f, 0.86f, 1.12f);
-
     private static readonly int KSparWith = "dct_spar".GetStableHashCode();     // player id he is sparring with (0 = none)
     private static readonly int KSparSince = "dct_spar_since".GetStableHashCode();   // when it started (world time ticks)
     internal static readonly int KArena = "dct_arena".GetStableHashCode();      // arena centre (written by the server)
@@ -30,6 +28,9 @@ public sealed class ArenaTrainer : TrainerBody
     private static readonly int KLookDone = "dct_look".GetStableHashCode();
 
     public static readonly List<ArenaTrainer> Instances = new();
+
+    /// <summary>He is drawn with his own model (<see cref="TrainerModel"/>), not the Player's body.</summary>
+    public bool HasModel { get; private set; }
 
     public bool InArena => transform.position.y > ArenaPlace.InteriorY;
 
@@ -40,24 +41,20 @@ public sealed class ArenaTrainer : TrainerBody
         // the arena copy needs its floor before its first physics step (a dedicated server builds the pit too)
         // (a fresh spawn has no centre on its ZDO yet: the spawner built the pit just before; don't move it to his feet)
         if (InArena && (ArenaCentre is { } c ? true : !ArenaPit.IsBuilt)) ArenaPit.EnsureAround(ArenaCentre ?? transform.position);
-        if (m_visual != null) m_visual.transform.localScale = Build;
-        if (GetComponent<CapsuleCollider>() is { } capsule)
-        {
-            capsule.height *= Build.y;
-            capsule.center = new Vector3(capsule.center.x, capsule.center.y * Build.y, capsule.center.z);
-        }
     }
 
     public override void Start()
     {
         base.Start();
+        // his own short, stout body: a look only, his collider and reach stay a player's
+        if (m_visual != null) HasModel = TrainerModel.Attach(this, m_visual);
         if (m_nview != null && m_nview.IsValid() && m_nview.IsOwner() && !m_nview.GetZDO().GetBool(KLookDone))
         {
             // red hair and beard, weathered skin; saved in the ZDO, so it is set once
             SetLook(0, "Hair6", "Beard10", new Vector3(0.62f, 0.45f, 0.36f), new Vector3(0.75f, 0.2f, 0.06f));
             m_nview.GetZDO().Set(KLookDone, true);
         }
-        DrakeWorldMarker.Attach(transform, "!", new Color(1f, 0.85f, 0.2f), 2.2f, 0.9f);
+        DrakeWorldMarker.Attach(transform, "!", new Color(1f, 0.85f, 0.2f), HasModel ? 2.1f : 2.2f, 0.9f);
     }
 
     public override void OnDestroy()
@@ -197,7 +194,7 @@ public sealed class ArenaTrainer : TrainerBody
     public void Say(string text, float seconds = 5f)
     {
         if (Chat.instance != null)
-            Chat.instance.SetNpcText(gameObject, Vector3.up * 2.1f, 20f, seconds, DisplayName, text, false);
+            Chat.instance.SetNpcText(gameObject, Vector3.up * (HasModel ? 1.75f : 2.1f), 20f, seconds, DisplayName, text, false);
     }
 
     public void Laugh()
