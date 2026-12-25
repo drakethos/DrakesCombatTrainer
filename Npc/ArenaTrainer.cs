@@ -7,7 +7,7 @@ using UnityEngine;
 namespace DrakesCombatTrainer;
 
 /// <summary>
-/// The Trainer: a short, stout, one-eyed, red-bearded old fighter. Built on the Player (Forge/TrainerCreatures.cs) and drawn
+/// The Trainer: a stocky, one-eyed, red-bearded old fighter, a head shorter than a player. Built on the Player (Forge/TrainerCreatures.cs) and drawn
 /// with his own model (<see cref="TrainerModel"/>). One stands at
 /// the spawn stones and one in the arena; the server places both (<see cref="TrainerSpawner"/>). Press E to talk
 /// (<see cref="TrainerTalk"/>).
@@ -46,7 +46,7 @@ public sealed class ArenaTrainer : TrainerBody
     public override void Start()
     {
         base.Start();
-        // his own short, stout body: a look only, his collider and reach stay a player's
+        // his own stocky body: a look only, his collider and reach stay a player's
         if (m_visual != null) HasModel = TrainerModel.Attach(this, m_visual);
         if (m_nview != null && m_nview.IsValid() && m_nview.IsOwner() && !m_nview.GetZDO().GetBool(KLookDone))
         {
@@ -54,7 +54,7 @@ public sealed class ArenaTrainer : TrainerBody
             SetLook(0, "Hair6", "Beard10", new Vector3(0.62f, 0.45f, 0.36f), new Vector3(0.75f, 0.2f, 0.06f));
             m_nview.GetZDO().Set(KLookDone, true);
         }
-        DrakeWorldMarker.Attach(transform, "!", new Color(1f, 0.85f, 0.2f), HasModel ? 2.1f : 2.2f, 0.9f);
+        DrakeWorldMarker.Attach(transform, "!", new Color(1f, 0.85f, 0.2f), HasModel ? 2.25f : 2.2f, 0.9f);
     }
 
     public override void OnDestroy()
@@ -194,7 +194,7 @@ public sealed class ArenaTrainer : TrainerBody
     public void Say(string text, float seconds = 5f)
     {
         if (Chat.instance != null)
-            Chat.instance.SetNpcText(gameObject, Vector3.up * (HasModel ? 1.75f : 2.1f), 20f, seconds, DisplayName, text, false);
+            Chat.instance.SetNpcText(gameObject, Vector3.up * (HasModel ? 1.95f : 2.1f), 20f, seconds, DisplayName, text, false);
     }
 
     public void Laugh()

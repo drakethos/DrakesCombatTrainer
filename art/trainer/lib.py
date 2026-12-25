@@ -4,32 +4,62 @@ import bpy, numpy as np, json, os, math
 HERE = os.path.dirname(os.path.abspath(__file__))
 V = lambda *a: np.array(a, np.float32)
 
-# ---- stout skeleton: the player's joints with shorter legs, a compact torso and a bigger head -------------------------
-LEG, TORSO, ARM, HEAD = 0.69, 0.87, 0.92, 1.24
+# ---- his skeleton: the player's joints, resized. Parts are sculpted on AUTHOR (short and wide) and refitted to FIT, what he is in the game ---
 REST = json.load(open(os.path.join(HERE, 'player_rest_joints.json')))
-def _scale(n):
-    if n in ('LeftUpLeg', 'RightUpLeg'): return V(1.18, TORSO, 1)
-    if 'ToeBase' in n: return V(1, LEG, 1)
-    if n.endswith(('Leg', 'Foot')): return V(LEG, LEG, LEG)
-    if n == 'Head': return V(1, .85, 1)
-    if n in ('Jaw', 'Helmet_attach'): return V(HEAD, HEAD, HEAD)
-    if n in ('LeftArm', 'RightArm'): return V(1.12, .92, .92)            # broad shoulders
-    if 'Shoulder' in n or 'Arm' in n or 'Hand' in n: return V(ARM, ARM, ARM)
-    return V(TORSO, TORSO, TORSO)
-def stout():
+AUTHOR = dict(leg=.69, torso=.87, arm=.92, head=1.24, neck=.85, hip_w=1.18, sh_w=1.12)
+FIT = dict(leg=.84, torso=.89, arm=.94, head=1.05, neck=1., hip_w=1.06, sh_w=1.02)        # about a head shorter than a player; leg, torso, head also in TrainerModel.cs
+def joints(k):
+    leg, torso, arm, head = k['leg'], k['torso'], k['arm'], k['head']
+    def scale(n):
+        if n in ('LeftUpLeg', 'RightUpLeg'): return V(k['hip_w'], torso, 1)
+        if 'ToeBase' in n: return V(1, leg, 1)
+        if n.endswith(('Leg', 'Foot')): return V(leg, leg, leg)
+        if n == 'Head': return V(1, k['neck'], 1)
+        if n in ('Jaw', 'Helmet_attach'): return V(head, head, head)
+        if n in ('LeftArm', 'RightArm'): return V(k['sh_w'], arm, arm)
+        if 'Shoulder' in n or 'Arm' in n or 'Hand' in n: return V(arm, arm, arm)
+        return V(torso, torso, torso)
     j = {}
     def pos(n):
         if n in j: return j[n]
         r = REST[n]; p = V(*r['pos'])
         if r['parent'] not in REST:
-            up = REST['LeftUpLeg']['pos'][1]                       # legs decide how high the hips stand
-            j[n] = V(p[0], up * LEG - (up - p[1]) * TORSO, p[2])
-        else:
-            j[n] = pos(r['parent']) + (p - V(*REST[r['parent']]['pos'])) * _scale(n)
+            up = REST['LeftUpLeg']['pos'][1]; j[n] = V(p[0], up * leg - (up - p[1]) * torso, p[2])          # legs decide how high the hips stand
+        else: j[n] = pos(r['parent']) + (p - V(*REST[r['parent']]['pos'])) * scale(n)
         return j[n]
     for n in REST: pos(n)
     return j
-J = stout()
+J, JF, HEAD = joints(AUTHOR), joints(FIT), AUTHOR['head']
+GIRTH = dict(torso=.82, leg=.90, arm=.88)                         # thickness, AUTHOR to FIT: a touch heavier than a player
+OFF = V(.004, .010, .056)                                         # the player's head sits this far forward of the joint, next to the shape the hair was made on
+NEXT = {'Spine': 'Spine1', 'Spine1': 'Spine2', 'Spine2': 'Neck', **{s + a: s + b for s in ('Left', 'Right') for a, b in (('Shoulder', 'Arm'), ('Arm', 'ForeArm'), ('ForeArm', 'Hand'), ('UpLeg', 'Leg'), ('Leg', 'Foot'))}}
+def refit(p, bone):
+    """Points that belong to `bone`, from the AUTHOR body to the FIT body: joints land on joints, thickness scales by GIRTH."""
+    q = p - J[bone]
+    if bone in ('Head', 'Jaw'): q = p - J['Head']; return JF['Head'] + FIT['head'] * (q / HEAD + OFF)
+    if 'Foot' in bone or 'Toe' in bone: return JF[bone] + q * V(.95, FIT['leg'] / AUTHOR['leg'], 1)
+    if 'Hand' in bone: return JF[bone] + q * (FIT['arm'] / AUTHOR['arm'])
+    g = GIRTH['leg' if 'Leg' in bone else 'arm' if 'Arm' in bone or 'Shoulder' in bone else 'torso']
+    if bone not in NEXT: return JF[bone] + q * V(g, FIT['torso'] / AUTHOR['torso'], g)
+    d = J[NEXT[bone]] - J[bone]; t = (q @ d) / (d @ d); return JF[bone] + (q - t[:, None] * d) * g + t[:, None] * (JF[NEXT[bone]] - JF[bone])
+
+# ---- the player's own head: drawn by the game itself (TrainerModel.cs), only measured here so hair, beard and patch fit it ---
+from mathutils.bvhtree import BVHTree
+_m = json.load(open(os.environ['DCT_PLAYER']))['renderers'][0]; _to = np.array(_m['toRoot']).reshape(4, 4); PB = [b.split('/')[-1] for b in _m['bones']]; _m = _m['mesh']
+PP = (np.array(_m['pos']).reshape(-1, 3) @ _to[:3, :3] + _to[3, :3]).astype(np.float32); PU = np.array(_m['uv'], np.float32).reshape(-1, 2); PT = [np.array(list(x)).reshape(-1, 3) for x in _m['subs']]; PJ = np.array(_m['joints']).reshape(-1, 4); PW = np.array(_m['weights'], np.float32).reshape(-1, 4)
+RH = V(*REST['Head']['pos']); _t = PT[0]; _t = _t[(PP[_t].mean(1)[:, 1] > RH[1] - .12) & (np.abs(PP[_t].mean(1)[:, 0]) < .15)]
+if (np.cross(PP[_t[:, 1]] - PP[_t[:, 0]], PP[_t[:, 2]] - PP[_t[:, 0]]) * (PP[_t].mean(1) - RH - V(0, .08, .05))).sum() < 0: _t = _t[:, ::-1]
+BVH = BVHTree.FromPolygons((PP - RH).tolist(), _t.tolist())
+def real(q):
+    """Signed distance to the player's head and the way out of it; q in metres from the head joint."""
+    s = np.asarray(q, np.float32).reshape(-1, 3); d = np.empty(len(s), np.float32); n = np.empty_like(s)
+    for i, x in enumerate(s.tolist()): c, nn, _, r = BVH.find_nearest(x); v = V(*x) - V(*c); sg = 1 if v @ V(*nn) >= 0 else -1; d[i] = r * sg; n[i] = v / r * sg if r > 1e-5 else V(*nn)
+    return d.reshape(np.shape(q)[:-1]), n.reshape(np.shape(q))
+def onhead(p, gap):
+    """Moves points of head parts (AUTHOR space) out of the player's head, at least `gap` metres off it."""
+    q = (p - J['Head']) / HEAD + OFF
+    for _ in range(3): d, n = real(q); q = q + n * np.clip(gap - d, 0, .05)[..., None]
+    return J['Head'] + HEAD * (q - OFF)
 
 # ---- noise -----------------------------------------------------------------------------------------------------------
 def _hash(i, seed):
@@ -130,7 +160,7 @@ def set_uv(o, per_face): l = o.data.uv_layers.new(name='UV') if not o.data.uv_la
 
 # ---- wrapping faces onto patches of the game's own textures ------------------------------------------------------------------
 # material -> (texture for previews, tint, metal); patch -> (material, u0, v0, u1, v1, texture pixels)
-MATS = dict(skin=('Player.PlayerMaterial_MainTex', (.86, .70, .60)), hair=('Beard10.PlayerHair_MainTex', (.74, .20, .06)), grey=('Beard10.PlayerHair_MainTex', (.62, .44, .33)), steel=('ArmorPaddedCuirass.Padded_mat_MainTex', (.52, .52, .54)), padded=('ArmorPaddedCuirass.Padded_mat_MainTex', (1, 1, 1)), iron=('ArmorIronChest.IronArmorChest_mat_MainTex', (.46, .44, .43)), jute=('JuteRed.jutered_mat_MainTex', (.80, .72, .70)), fur=('ArmorWolfChest.SilverArmourChest_mat_MainTex', (.80, .74, .68)), krom=('THSwordKrom.Krom_mat_MainTex', (1, 1, 1)))
+MATS = dict(skin=('Player.PlayerMaterial_MainTex', (.86, .70, .60)), hair=('Player.PlayerHair_MainTex', (.74, .20, .06)), grey=('Player.PlayerHair_MainTex', (.62, .44, .33)), steel=('ArmorPaddedCuirass.Padded_mat_MainTex', (.52, .52, .54)), padded=('ArmorPaddedCuirass.Padded_mat_MainTex', (1, 1, 1)), iron=('ArmorIronChest.IronArmorChest_mat_MainTex', (.46, .44, .43)), jute=('JuteRed.jutered_mat_MainTex', (.80, .72, .70)), fur=('ArmorWolfChest.SilverArmourChest_mat_MainTex', (.80, .74, .68)), krom=('THSwordKrom.Krom_mat_MainTex', (1, 1, 1)))
 PATCH = dict(steel=('steel', .59, .47, .98, .98, 128), leather=('padded', .02, .22, .53, .60, 128), linen=('padded', .59, .03, .98, .41, 128), scales=('iron', .035, .49, .87, .735, 128), strap=('iron', .08, .08, .72, .36, 128), cloth=('jute', .07, .02, .93, .98, 128), fur=('fur', .03, .50, .27, .70, 256), brass=('krom', .72, .73, .97, .96, 64), blade=('krom', .02, .02, .26, .98, 64), dark=('krom', .46, .47, .70, .66, 64), grip=('krom', .41, .02, .61, .33, 64))
 def fold(x): x = np.mod(x, 2.); return np.where(x > 1, 2 - x, x)                          # back and forth inside a patch: never leaves it, never a hard seam
 def corners(o):

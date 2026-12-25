@@ -1,6 +1,6 @@
 {
   "name": "M-01 The Trainer's own model",
-  "description": "He is drawn with his own short, stout body and sword on the game's materials; the Player's body stays hidden and full size, so nothing about how he fights changes.",
+  "description": "He is drawn with his own stocky body and sword on the game's materials; the Player's body stays hidden and full size, so nothing about how he fights changes.",
   "steps": [
     {
       "do": "hook",
@@ -49,8 +49,8 @@
       "args": {
         "arena": false
       },
-      "regex": ".*height=1\\.[45]\\d .*",
-      "label": "short: about 1.5 m"
+      "regex": ".*height=1\\.(6\\d|7[0-4]) .*",
+      "label": "a head shorter than a player: about 1.7 m"
     },
     {
       "do": "hook",
@@ -121,9 +121,9 @@
         "name": "face",
         "frames": 1,
         "swing": false,
-        "yaw": 20,
-        "distance": 1.5,
-        "height": 1.25,
+        "yaw": 10,
+        "distance": 1.7,
+        "height": 1.55,
         "fov": 28,
         "arena": false
       }
@@ -155,9 +155,9 @@
         "name": "arena-front",
         "frames": 1,
         "swing": false,
-        "yaw": 10,
+        "yaw": -15,
         "distance": 3.4,
-        "height": 0.85,
+        "height": 0.95,
         "fov": 34
       }
     },
@@ -172,9 +172,9 @@
         "name": "arena-face",
         "frames": 1,
         "swing": false,
-        "yaw": 12,
-        "distance": 1.5,
-        "height": 1.25,
+        "yaw": -15,
+        "distance": 1.7,
+        "height": 1.55,
         "fov": 28
       }
     },

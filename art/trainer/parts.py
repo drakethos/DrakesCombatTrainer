@@ -6,42 +6,18 @@ def seg(p, a, b): return cone(p, a, b, 0., 0.)
 def side(s, n): return J[S[s] + n]
 def unit(v): return v / np.linalg.norm(v)
 
-# ---- head: the player's face texture projected onto ours (skin_uv.npz: made by skin_uv.py) -------------------------------------
-SCAR = [(h(.050, .168, .075), h(.040, .115, .110)), (h(.040, .072, .105), h(.052, .028, .085)), (h(-.058, .062, .088), h(-.030, .040, .108))]
+# ---- eyepatch (his head and face are the player's own: see lib.real) ---------------------------------------------------------------
+hr = lambda q: H + HS * (np.asarray(q, np.float32) - OFF)            # a point given on the player's head
+EYE = V(.040, .124, .143)                                           # the middle of the player's right eye
+PC = hr(EYE + V(.006, -.002, .012)); PN = unit(V(.36, .02, .93)); SN = unit(np.cross(V(-.085, .075, -.10), V(-.01, .04, -.20)))
 def head_sdf(p):
-    q = (p - H) / HS; m = np.stack([np.abs(q[..., 0]), q[..., 1], q[..., 2]], -1)
-    d = su(ell(q, V(0, .128, -.006), (.080, .092, .100)), ell(q, V(0, .062, .030), (.063, .085, .068)), .03)
-    d = su(d, ell(q, V(0, .008, .044), (.056, .040, .050)), .03); d = su(d, cone(q, V(0, -.09, -.028), V(0, .04, -.004), .066, .058), .03)
-    d = su(d, ell(m, V(.047, .068, .066), (.024, .017, .024)), .016); d = ss(d, ell(m, V(.034, .090, .104), (.023, .0135, .022)), .010)       # cheekbones, sockets
-    d = su(d, cone(m, V(.008, .108, .101), V(.052, .113, .080), .0125, .0095), .010); d = su(d, cone(q, V(0, .110, .096), V(.004, .066, .118), .0095, .0165), .010)   # heavy brow, broken nose
-    d = su(d, ell(m, V(.0145, .062, .105), (.0115, .0105, .013)), .007); d = su(d, cone(m, V(.016, .0935, .0950), V(.050, .0950, .0835), .0068, .0050), .004); d = su(d, cone(m, V(.018, .0800, .0945), V(.050, .0795, .0830), .0050, .0045), .006)
-    e = su(ell(m, V(.083, .080, -.008), (.011, .032, .021)), ell(m, V(.080, .052, .004), (.010, .013, .011)), .01); e = ss(e, ell(m, V(.095, .084, -.002), (.008, .020, .012)), .005); d = np.minimum(d, e) * HS
-    for a, b in SCAR: d = ss(d, seg(p, a, b) - .0026, .003)
-    return d
-def face_uv(o):
-    """Head UVs on the player's face texture. DCT_PLAYER=<json dump of the player mesh> recomputes them; else the saved ones are used."""
-    f = os.path.join(HERE, 'face_uv.npz'); src = os.environ.get('DCT_PLAYER')
-    if not src: return set_uv(o, [np.load(f)['uv']])
-    m = json.load(open(src))['renderers'][0]; to = np.array(m['toRoot']).reshape(4, 4); m = m['mesh']; P = np.array(m['pos']).reshape(-1, 3) @ to[:3, :3] + to[3, :3]; U = np.array(m['uv']).reshape(-1, 2); T = np.array(m['subs'][0]).reshape(-1, 3); P = P - np.array(REST['Head']['pos'])
-    isl = np.arange(len(P))                                                                          # uv islands = connected triangles
-    for _ in range(60): k = isl[T].min(1); new = isl.copy(); [np.minimum.at(new, T[:, i], k) for i in range(3)]; done = (new == isl).all(); isl = new; ks = isl
-    c = P[T].mean(1); T = T[(c[:, 1] > -.12) & (np.abs(c[:, 0]) < .13)]; ids, cnt = np.unique(isl[T[:, 0]], return_counts=True); T = T[np.isin(isl[T[:, 0]], ids[cnt > 50])]
-    b = np.array([(i, j, 7 - i - j) for i in range(8) for j in range(8 - i)]) / 7.; SP = np.einsum('bk,tkd->tbd', b, P[T]).reshape(-1, 3); SU = np.einsum('bk,tkd->tbd', b, U[T]).reshape(-1, 2); SI = np.repeat(isl[T[:, 0]], len(b))
-    p, fi, c, n = corners(o); q, cq = (p - H) / HS, (c - H) / HS; near = lambda x, mask: np.concatenate([np.where(mask, ((x[i:i + 200, None] - SP[None]) ** 2).sum(-1), 9).argmin(1) for i in range(0, len(x), 200)]); face = SI[near(cq, np.ones(len(SP), bool))]; uv = np.zeros((len(q), 2), np.float32)
-    for k in np.unique(face): s = face[fi] == k; uv[s] = SU[near(q[s], SI == k)]
-    set_uv(o, [uv]); np.savez_compressed(f, uv=uv)
-def head():
-    o = whole(sculpt('head', head_sdf, H + V(-.135, -.14, -.16), H + V(.135, .31, .19), .0032, 1000), 'skin'); c = h(-.034, .0885, .0835); r = .0150 * HS
-    face_uv(o); t = np.radians([0, 80, 128, 150, 167, 180]); e = tube(c + np.stack([t * 0, t * 0, -np.cos(t) * r], 1), np.sin(t) * r + 1e-4, np.sin(t) * r + 1e-4, V(0, 1, 0), 8); return [(o, 'Head*neck'), (whole(join('eye', [e], eye_uv), 'skin'), 'Head')]
-PX = lambda x, y: (x / 256, 1 - y / 256)
-def eye_uv(n, q, l): t = q[:, 0].mean(); return np.tile(PX(71.5, 59.8) if t > .82 else PX(124, 22.5) if t > .62 else PX(127, 16), (len(q), 1))        # pupil, iris, white: pixels of the player's own eye
-PC = h(.035, .090, .093); PN = unit(V(.42, .02, .90)); SN = unit(np.cross(h(.035, .10, .09) - h(-.085, .165, -.01), h(.035, .10, .09) - h(.03, .13, -.105)))
+    q = (p - H) / HS + OFF; d = np.full(p.shape[:-1], 9., np.float32); k = np.abs((p - PC) @ SN) < .02; d[k] = real(q[k])[0] * HS; return d
 def patch():
     def f(p):
-        q = p - PC; z = q @ PN; r = np.linalg.norm(q - z[..., None] * PN, axis=-1); disc = np.maximum(np.abs(z - (.012 - r * r * 9)) - .0042, r - .0360); strap = np.maximum(np.abs(head_sdf(p) - .006) - .0034, np.abs((p - h(.035, .10, .09)) @ SN) - .0085); return np.minimum(disc, np.maximum(np.maximum(strap, .026 - r), H[2] - .075 - p[..., 2]))
-    o = wrap(sculpt('patch', f, H + V(-.125, .02, -.16), H + V(.125, .29, .18), .0028, 300), 'leather', dens=220); u = unit(np.cross(PN, V(0, 1, 0))); w = np.cross(PN, u); a = np.arange(12) / 12 * 2 * np.pi; e = u * np.cos(a)[:, None] + w * np.sin(a)[:, None]
-    rim = tube(PC + e * .0360 + PN * .0005, [.0052] * 12, [.0052] * 12, PN, 5, closed=True); T = [rim]
-    for k in range(5): b = k * 2 * math.pi / 5 + .3; c = PC + (u * math.cos(b) + w * math.sin(b)) * .0225 + PN * .010; T.append(tube([c - PN * .003, c + PN * .003, c + PN * .005], [.0052, .0045, .0015], [.0052, .0045, .0015], u, 5))
+        q = p - PC; z = q @ PN; r = np.linalg.norm(q - z[..., None] * PN, axis=-1); disc = np.maximum(np.abs(z - (.012 - r * r * 9)) - .0042, r - .0320); strap = np.maximum(np.abs(head_sdf(p) - .007) - .0040, np.abs((p - PC) @ SN) - .0085); return np.minimum(disc, np.maximum(np.maximum(strap, .024 - r), H[2] - .075 + 0 * p[..., 2] - p[..., 2]))
+    o = wrap(sculpt('patch', f, H + V(-.14, .02, -.16), H + V(.14, .30, .21), .0032, 300), 'leather', dens=220); u = unit(np.cross(PN, V(0, 1, 0))); w = np.cross(PN, u); a = np.arange(12) / 12 * 2 * np.pi; e = u * np.cos(a)[:, None] + w * np.sin(a)[:, None]
+    rim = tube(PC + e * .0320 + PN * .0005, [.0052] * 12, [.0052] * 12, PN, 5, closed=True); T = [rim]
+    for k in range(5): b = k * 2 * math.pi / 5 + .3; c = PC + (u * math.cos(b) + w * math.sin(b)) * .0200 + PN * .010; T.append(tube([c - PN * .003, c + PN * .003, c + PN * .005], [.0052, .0045, .0015], [.0052, .0045, .0015], u, 5))
     return [(o, 'Head'), (wrap(join('rim', T, lambda n, q, l: q), 'steel', dens=220), 'Head')]
 
 # ---- hair and beard: chunky locks, player-hair texture run along each one ------------------------------------------------------
@@ -57,7 +33,7 @@ def hair():
     for i in range(7): x = (i - 3) / 3; A([h(.070 * x, .11, -.092), h(.085 * x, .02, -.150), h(.085 * x, -.07, -.135), h(.095 * x, -.17 - r.uniform(0, .05), -.115)], .024 * HS, .012 * HS, V(x * .8, 0, -1), 4, 4)
     for s in (-1, 1):
         for k in range(3): A([h(s * .078, .135 - .012 * k, .032 - .03 * k), h(s * .097, .10, .02 - .035 * k), h(s * .093, .02, -.01 - .035 * k), h(s * .098, -.10 - .03 * k, .012 - .04 * k)], .013 * HS, .009 * HS, V(s, 0, .2), 5, 4)
-    def cap(p): q = (p - H) / HS; d = ell(q, V(0, .126, -.010), (.0855, .0965, .1035)); return np.maximum(np.maximum(d, q[..., 2] - (.040 + .012 * np.cos(q[..., 0] * 60) - .5 * np.maximum(.150 - q[..., 1], 0))), .012 - q[..., 1]) * HS
+    def cap(p): q = (p - H) / HS; d = ell(q, V(0, .126, -.010), (.0855, .0965, .1035)); return np.maximum(np.maximum(d, q[..., 2] - (.026 + .010 * np.cos(q[..., 0] * 60) - .5 * np.maximum(.150 - q[..., 1], 0))), .012 - q[..., 1]) * HS
     o = whole(sculpt('cap', cap, H + V(-.13, -.01, -.16), H + V(.13, .30, .10), .0042, 160), 'hair'); p, fi, c, n = corners(o); q = (p - H) / HS; set_uv(o, [np.stack([.27 + q[:, 0] * 2.4, q[:, 2] * 2.5], 1)]); gr = [x for i, x in enumerate(L) if i in (0, 1, 13, 14, 22, 25)]; red = [x for i, x in enumerate(L) if i not in (0, 1, 13, 14, 22, 25)]
     return [(whole(join('hair', red, strands()), 'hair'), 'Head*hairback'), (whole(join('temples', gr, strands(3)), 'grey'), 'Head*hairback'), (o, 'Head')]
 def beard():
@@ -68,7 +44,6 @@ def beard():
             e = V(H[0] + .125 * u * (1 - .35 * abs(u)) + r.uniform(-.008, .008), H[1] - ylen * (1 - .42 * u * u) + r.uniform(-.02, .02), zt - .035 * abs(u)); L.append(lock([st, st + V(.045 * s, -.035, .055 * c + .02), V(e[0] * 1.45, (st[1] + e[1]) / 2 - .02, e[2] + .030 - .03 * abs(u)), e], w, .017, V(s * .9, .15, c), 6, 4, full, r.uniform(-.4, .4)))
     for s in (-1, 1):                                                                                 # moustache, eyebrows
         L.append(lock([h(s * .003, .046, .114), h(s * .030, .050, .128), h(s * .060, .010, .112), h(s * .058, -.075, .105)], .0165 * HS, .0125 * HS, V(s * .35, .4, 1), 7, 5, full, s * .5)); L.append(lock([h(s * .010, .040, .112), h(s * .034, .032, .118), h(s * .046, -.01, .115), h(s * .034, -.070, .118)], .0135 * HS, .011 * HS, V(s * .2, .4, 1), 5, 4, full))
-        for k in range(3 if s < 0 else 0): x = .011 + .014 * k; L.append(lock([h(s * x, .1115 + .0018 * k, .1135 - .0055 * k), h(s * (x + .012), .123, .120 - .006 * k), h(s * (x + .026), .1150 - .001 * k, .105 - .007 * k)], .0095 * HS, .0075 * HS, V(s * .2, .3, 1), 4, 4, full))
     plait = lambda t: (.62 + .42 * np.abs(np.sin(t * np.pi * 6.5))) * np.where(t > .88, 1.1 - (t - .88) * 5, 1); R = []
     for s in (-1, 1):
         P = [h(s * .050, -.030, .088), h(s * .078, -.095, .125), V(s * .115, H[1] - .23, .250), V(s * .100, H[1] - .365, .262)]; L.append(lock(P, .0205, .0185, V(s * .3, 0, 1), 20, 5, plait))
@@ -162,4 +137,4 @@ def sword():
     kn = lambda c: tube([V(*c) + V(d, 0, 0) for d in (-.018, -.010, .010, .018)], [.006, .017, .017, .006], [.006, .017, .017, .006], V(0, 1, 0), 6)
     br = wrap(join('fittings', [kn((-.134, 0, .203)), kn((.134, 0, .203)), tube(np.stack([np.cos(a) * .029, a * 0, -.302 + np.sin(a) * .029], 1), [.0135] * 10, [.0125] * 10, V(0, 1, 0), 6, closed=True), tube([V(0, 0, -.274), V(0, 0, -.248)], [.022] * 2, [.022] * 2, V(0, 1, 0), 6)], lambda n, q, l: q), 'brass', dens=110)
     z = np.linspace(-.25, .155, 9); r = np.where(np.arange(9) % 2, .0205, .0180); gr = whole(join('grip', [tube(np.stack([0 * z, 0 * z, z], 1), r, r * .88, V(0, 1, 0), 7)], lambda n, q, l: np.stack([.41 + .20 * fold(q[:, 1] / np.pi), .02 + .31 * fold(q[:, 0] * 2.0)], 1)), 'krom'); return [(o, 'sword') for o in (bl, gd, br, gr)]
-def build(): return head() + patch() + hair() + beard() + torso() + collar() + belt() + skirt() + arm(-1) + arm(1) + pauldron(-1) + pauldron(1) + leg(-1) + leg(1) + sword()
+def build(): return patch() + hair() + beard() + torso() + collar() + belt() + skirt() + arm(-1) + arm(1) + pauldron(-1) + pauldron(1) + leg(-1) + leg(1) + sword()

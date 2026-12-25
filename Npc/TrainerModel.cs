@@ -11,26 +11,26 @@ using Object = UnityEngine.Object;
 namespace DrakesCombatTrainer;
 
 /// <summary>
-/// The Trainer's own body and sword: a short, stout, one-eyed old fighter (built by art/trainer, embedded as trainer.bin).
+/// The Trainer's own body and sword: a stocky, one-eyed old fighter a head shorter than a player (built by art/trainer, embedded as trainer.bin).
+/// His head and face are the game's own player head (<see cref="AddPlayerHead"/>).
 /// Purely a look. The Player skeleton he was cloned with stays full size and hidden, and still runs everything that matters:
 /// collider, reach, footing, animation events. A second, stout skeleton copies its joint rotations each frame and carries
-/// this mesh, so every player animation plays on short legs without changing how he fights.
+/// this mesh, so every player animation plays on his shorter legs without changing how he fights.
 /// All surfaces are the game's own materials (<see cref="Sources"/>), found at run time; the mod ships shapes and UVs only.
 /// </summary>
 [DefaultExecutionOrder(20000)]                                      // after the game's own LateUpdates (head look, foot IK)
 public sealed class TrainerModel : MonoBehaviour
 {
-    private const float LegScale = 0.69f, TorsoScale = 0.87f;       // as in art/trainer/lib.py
+    private const float LegScale = 0.84f, TorsoScale = 0.89f, HeadScale = 1.05f;       // FIT in art/trainer/lib.py
 
     /// <summary>Material name in trainer.bin → the item (or Player) it is borrowed from, that material's name, and a tint.</summary>
     private static readonly Dictionary<string, (string Prefab, string Material, Color Tint)> Sources = new()
     {
-        ["skin"] = ("Player", "PlayerMaterial", new Color(0.86f, 0.70f, 0.60f)),
         ["hair"] = ("Beard10", "PlayerHair", new Color(0.80f, 0.32f, 0.10f)),
         ["grey"] = ("Beard10", "PlayerHair", new Color(0.62f, 0.44f, 0.33f)),
         ["steel"] = ("ArmorPaddedCuirass", "Padded_mat", new Color(1f, 1f, 1.02f)),
         ["padded"] = ("ArmorPaddedCuirass", "Padded_mat", Color.white),
-        ["iron"] = ("ArmorIronChest", "IronArmorChest_mat", new Color(1f, 0.97f, 0.94f)),
+        ["iron"] = ("ArmorIronChest", "IronArmorChest_mat", new Color(0.64f, 0.61f, 0.58f)),
         ["jute"] = ("JuteRed", "jutered_mat", new Color(0.80f, 0.72f, 0.70f)),
         ["fur"] = ("ArmorWolfChest", "SilverArmourChest_mat", new Color(0.80f, 0.74f, 0.68f)),
         ["krom"] = ("THSwordKrom", "Krom_mat", Color.white),
@@ -58,6 +58,7 @@ public sealed class TrainerModel : MonoBehaviour
     /// <summary>What it found and how it stands (tests read it).</summary>
     public string Report = "";
     public SkinnedMeshRenderer Renderer = null!;
+    public SkinnedMeshRenderer? Head;
 
     /// <summary>Gives <paramref name="trainer"/> his own body. False (and he keeps the Player look) if anything is missing.</summary>
     public static bool Attach(ArenaTrainer trainer, GameObject visual)
@@ -219,6 +220,8 @@ public sealed class TrainerModel : MonoBehaviour
         Renderer.sharedMaterials = mats!;
         Renderer.localBounds = new Bounds(Vector3.zero, Vector3.one * 3.2f);          // any pose, any roll
 
+        if (!AddPlayerHead(theirs, mine, layer)) return false;
+
         _swordObject = new GameObject("DCT_Sword") { layer = layer };
         _swordObject.transform.SetParent(_hand, false);
         _swordObject.AddComponent<MeshFilter>().sharedMesh = _sword.Mesh;
@@ -227,7 +230,53 @@ public sealed class TrainerModel : MonoBehaviour
         // his Player renderers are hidden, so nothing "visible" is left to keep the animator awake
         if (visual.GetComponentInChildren<Animator>() is { } animator) animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         Follow();
-        Report = $"bones={_bones.Count} verts={_body.Mesh.vertexCount} materials=[{string.Join(",", _body.Materials)}]";
+        Report = $"bones={_bones.Count} head={Head!.sharedMesh.name} verts={_body.Mesh.vertexCount} materials=[{string.Join(",", _body.Materials)}]";
+        return true;
+    }
+
+    /// <summary>
+    /// The game's player body, drawn a second time on his skeleton with everything below the shoulders folded away inside the
+    /// chest: what shows is a real Valheim head and neck. Works on the mesh as it is (no need to read it).
+    /// </summary>
+    private bool AddPlayerHead(Dictionary<string, Transform> theirs, Dictionary<string, Transform> mine, int layer)
+    {
+        var body = _vis != null ? _vis.m_bodyModel : null;
+        if (body == null || body.bones == null || body.bones.Length == 0) { TrainerPlugin.Log.LogWarning("Trainer model: no player body to take the head from."); return false; }
+        var made = new Dictionary<string, Transform>(StringComparer.Ordinal);
+        var bones = new Transform[body.bones.Length];
+        for (var i = 0; i < bones.Length; i++)
+        {
+            var name = body.bones[i] != null ? body.bones[i].name : "";
+            var scale = name is "Head" or "Jaw" or "Neck" ? HeadScale : name is "Spine2" or "LeftShoulder" or "RightShoulder" ? 0.85f : 0.001f;
+            var on = scale > 0.01f && mine.ContainsKey(name) ? name : "Spine2";
+            if (on != name) { name = "folded"; scale = 0.001f; }
+            if (!made.TryGetValue(name, out var t))
+            {
+                t = new GameObject("DCT_Head_" + name).transform;
+                t.SetParent(mine[on], false);
+                // the mesh is in the armature's units: keep the size its own bone gives it
+                t.localScale = theirs[on].lossyScale * (scale / Mathf.Max(0.0001f, transform.lossyScale.y));
+                made[name] = t;
+            }
+            bones[i] = t;
+        }
+        var go = new GameObject("DCT_Head") { layer = layer };
+        go.transform.SetParent(_root, false);
+        Head = go.AddComponent<SkinnedMeshRenderer>();
+        Head.sharedMesh = body.sharedMesh;
+        Head.bones = bones;
+        Head.rootBone = _hips;
+        Head.localBounds = Renderer.localBounds;
+        var from = ZNetScene.instance.GetPrefab("Player").GetComponent<VisEquipment>().m_bodyModel.sharedMaterials;
+        Head.sharedMaterials = from.Select((m, i) =>
+        {
+            if (m == null) return m!;
+            var key = "head" + i;
+            if (Materials.TryGetValue(key, out var have) && have != null) return have;
+            var copy = new Material(m) { name = "DCT_" + key };
+            copy.SetColor("_SkinColor", i == 0 ? new Color(0.96f, 0.86f, 0.78f) : Sources["hair"].Tint);        // 0 = skin, 1 = eyebrows
+            return Materials[key] = copy;
+        }).ToArray();
         return true;
     }
 
