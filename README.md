@@ -11,6 +11,8 @@ everything up instead, so veterans can practice freely on a fresh world.
 
 ![The Trainer at the spawn stones](https://raw.githubusercontent.com/drakethos/DrakesCombatTrainer/main/docs/screenshots/stones.png)
 
+![The Trainer: a one-eyed old fighter with a red beard, scale armor and his own sword](https://raw.githubusercontent.com/drakethos/DrakesCombatTrainer/main/docs/screenshots/trainer.png)
+
 ## In the arena
 
 - **Spar** the Trainer or a Training Bjorn at Twig, Trained, Fighter or Veteran, in the gear era you pick. They fight at
@@ -52,6 +54,8 @@ everything up instead, so veterans can practice freely on a fresh world.
 ![The results card](https://raw.githubusercontent.com/drakethos/DrakesCombatTrainer/main/docs/screenshots/results.png)
 
 ![Missions](https://raw.githubusercontent.com/drakethos/DrakesCombatTrainer/main/docs/screenshots/missions.png)
+
+![The Trainer's stash: trade tokens for swag and meads](https://raw.githubusercontent.com/drakethos/DrakesCombatTrainer/main/docs/screenshots/shop.png)
 
 ## Combo practice
 
