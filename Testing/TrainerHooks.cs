@@ -464,6 +464,15 @@ internal static class TrainerHooks
     [TestHook("trainer.menu")]
     private static string Menu() => Say($"open={TrainerMenu.IsOpen} rows=[{string.Join(" | ", TrainerMenu.LastLabels)}]");
 
+    /// <summary>Hides the game's HUD (health, map, name plates) for README pictures; the Trainer's own windows stay.</summary>
+    [TestHook("trainer.hud")]
+    private static string HudShown(bool show = true)
+    {
+        if (Hud.instance == null) throw new InvalidOperationException("no hud");
+        Hud.instance.m_userHidden = !show;
+        return Say($"hud={show}");
+    }
+
     [TestHook("trainer.closeMenu")]
     private static string CloseMenu() { TrainerMenu.Close(); return Say("closed"); }
 

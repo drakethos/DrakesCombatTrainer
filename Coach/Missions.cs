@@ -152,8 +152,7 @@ internal static class Missions
         _window = w;
         w.SetHeader("Missions", $"{list.Count(m => done.Contains(m.Id))} of {list.Count} done" +
                                 (TrainerShop.Enabled ? $"  ·  {TrainerShop.Tokens(p)} Trainer tokens" : ""));
-        var scroll = new ScrollView(ScrollViewMode.Vertical);
-        scroll.style.maxHeight = 560;
+        var scroll = ScrollPage.Make(700);
         w.Body.Add(scroll);
         var section = "";
         foreach (var m in list)
@@ -181,6 +180,8 @@ internal static class Missions
             }
             scroll.Add(row);
         }
+        ScrollPage.Settle(scroll);
+        w.Footer.Add(UkControls.Text("Scroll for more", 14, UkTheme.TextMuted, wrap: false));
         w.Footer.Add(UkControls.Spacer());
         w.Footer.Add(UkControls.MakeButton("Close", () => w.Close(), UkButtonKind.Primary));
         w.ShowFooter(true);                        // the Libs window hides its footer until asked

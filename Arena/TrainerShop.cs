@@ -113,6 +113,7 @@ internal static class TrainerShop
         var w = new UkWindow("dct_shop", 620, UkWindow.DialogLayer, dim: true, draggable: false);
         _window = w;
         Fill(w, p, t);
+        w.Footer.Add(UkControls.Text("Scroll for more", 14, UkTheme.TextMuted, wrap: false));
         w.Footer.Add(UkControls.Spacer());
         w.Footer.Add(UkControls.MakeButton("Close", () => w.Close(), UkButtonKind.Primary));
         w.ShowFooter(true);
@@ -126,8 +127,7 @@ internal static class TrainerShop
         var wares = Listed(p);
         LastShown = string.Join(",", wares.Select(x => x.Prefab));
         w.SetHeader("The Trainer's stash", $"You have {Tokens(p)} Trainer tokens. Finish missions to earn more.");
-        var scroll = new ScrollView(ScrollViewMode.Vertical);
-        scroll.style.maxHeight = 560;
+        var scroll = ScrollPage.Make(700);
         w.Body.Add(scroll);
         foreach (var (title, swag) in new[] { ("Swag", true), ("Useful (if you can afford it)", false) })
         {
@@ -160,6 +160,7 @@ internal static class TrainerShop
                 scroll.Add(row);
             }
         }
+        ScrollPage.Settle(scroll);
     }
 
     public static void Close() => _window?.Close();

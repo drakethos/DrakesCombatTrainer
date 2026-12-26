@@ -45,6 +45,7 @@ internal static class FightSetup
     public static State Current = new();
     public static State? Last;
     private static UkWindow? _window;
+    private static ScrollView? _page;
     private static ArenaTrainer? _trainer;
     public static bool IsOpen => _window != null && _window.IsOpen;
 
@@ -56,9 +57,11 @@ internal static class FightSetup
         var p = Player.m_localPlayer;
         Normalise(p);
         _window?.CloseSilent();
-        var w = new UkWindow("dct_fight_setup", 860, UkWindow.DialogLayer, dim: true, draggable: false);
+        var w = new UkWindow("dct_fight_setup", 1040, UkWindow.DialogLayer, dim: true, draggable: false);
         _window = w;
         w.SetHeader("Set up a fight", "Pick who, how tough, and what everyone wears.");
+        _page = ScrollPage.Make(820);
+        w.Body.Add(_page);
         Rebuild();
         w.Footer.Add(UkControls.MakeButton("Cancel", () => w.Close(), UkButtonKind.Ghost));
         w.Footer.Add(UkControls.Spacer());
@@ -120,39 +123,45 @@ internal static class FightSetup
     // ---- the page --------------------------------------------------------------------------------------------------------
     private static void Rebuild()
     {
+        Fill();
+        if (_page != null) ScrollPage.Settle(_page);
+    }
+
+    private static void Fill()
+    {
         var w = _window;
-        if (w == null) return;
+        if (w == null || _page is not { } page) return;
         var p = Player.m_localPlayer;
         Normalise(p);
         var s = Current;
-        w.Body.Clear();
+        page.Clear();
 
         // who
-        w.Body.Add(Heading("Opponent"));
+        page.Add(Heading("Opponent"));
         var who = new VisualElement().Row();
         who.Add(Tile("The Trainer", RentalSets.Icon("THSwordKrom"), s.Who == Opponent.Trainer, () => Set(() => s.Who = Opponent.Trainer), 120));
         who.Add(Tile("Bjorn fighter", RentalSets.Icon(RentalSets.FighterKit(s.TheirEra).Items.FirstOrDefault()?.Prefab ?? "SwordBronze"), s.Who == Opponent.Bjorn, () => Set(() => s.Who = Opponent.Bjorn), 120));
         who.Add(Tile("Monsters", RentalSets.Icon(TrophyFor(s.Monster)) ?? RentalSets.Icon("TrophyBoar"), s.Who == Opponent.Monsters, () => Set(() => s.Who = Opponent.Monsters), 120));
-        w.Body.Add(who);
+        page.Add(who);
 
-        if (s.Who == Opponent.Monsters) MonsterSection(p, s, w.Body);
-        else FighterSection(p, s, w.Body);
+        if (s.Who == Opponent.Monsters) MonsterSection(p, s, page);
+        else FighterSection(p, s, page);
 
         // you
-        w.Body.Add(Heading("Your gear"));
+        page.Add(Heading("Your gear"));
         if (!TrainerSettings.AllowBorrowedGear.Value)
         {
-            w.Body.Add(Note("Bring your own: this server doesn't lend gear. You fight in what you're wearing."));
-            if (RentalLayer.Active) w.Body.Add(Note($"You're wearing borrowed {RentalLayer.SetLabel}: it goes back before the fight."));
+            page.Add(Note("Bring your own: this server doesn't lend gear. You fight in what you're wearing."));
+            if (RentalLayer.Active) page.Add(Note($"You're wearing borrowed {RentalLayer.SetLabel}: it goes back before the fight."));
             return;
         }
         var mode = new UkSegmented("My own gear", "Borrow gear");
         mode.SetIndex(s.Borrow ? 1 : 0);
         mode.Changed = i => Set(() => s.Borrow = i == 1);
-        w.Body.Add(mode.Root);
+        page.Add(mode.Root);
         if (s.Borrow)
         {
-            w.Body.Add(EraPicker(p, s.GearEra, e => Set(() => s.GearEra = e)));
+            page.Add(EraPicker(p, s.GearEra, e => Set(() => s.GearEra = e)));
             var kinds = new VisualElement().Row();
             kinds.style.flexWrap = Wrap.Wrap;
             foreach (var k in RentalSets.KindsFor(s.GearEra))
@@ -160,12 +169,12 @@ internal static class FightSetup
                 var first = RentalSets.ForEra(s.GearEra, k).Items.FirstOrDefault()?.Prefab ?? "";
                 kinds.Add(Tile(k, RentalSets.Icon(first), s.Kind == k, () => Set(() => s.Kind = k), 104, 44));
             }
-            w.Body.Add(kinds);
-            w.Body.Add(KitRow(RentalSets.ForEra(s.GearEra, s.Kind), TrainerSettings.BorrowFood.Value
+            page.Add(kinds);
+            page.Add(KitRow(RentalSets.ForEra(s.GearEra, s.Kind), TrainerSettings.BorrowFood.Value
                 ? "Plus the era's armour and three meals. It all stays in the arena." : "Plus the era's armour (bring your own food). It all stays in the arena."));
         }
         else if (RentalLayer.Active)
-            w.Body.Add(Note($"You're wearing borrowed {RentalLayer.SetLabel}: fighting in your own gear gives it back first."));
+            page.Add(Note($"You're wearing borrowed {RentalLayer.SetLabel}: fighting in your own gear gives it back first."));
     }
 
     private static void FighterSection(Player? p, State s, VisualElement body)
@@ -182,7 +191,7 @@ internal static class FightSetup
         body.Add(Heading(s.Who == Opponent.Trainer ? "Hits like a foe of" : "Their gear"));
         body.Add(EraPicker(p, s.TheirEra, e => Set(() => s.TheirEra = e)));
         if (s.Who == Opponent.Bjorn) body.Add(KitRow(RentalSets.FighterKit(s.TheirEra), null));
-        else body.Add(Note($"He keeps his own Krom and padded iron; his blows are held to what a tough {s.TheirEra} foe deals ({ArenaFoes.SparHitFor(s.TheirEra):0} raw)."));
+        else body.Add(Note($"He keeps his own sword and scale armor; his blows are held to what a tough {s.TheirEra} foe deals ({ArenaFoes.SparHitFor(s.TheirEra):0} raw)."));
     }
 
     private static void MonsterSection(Player? p, State s, VisualElement body)

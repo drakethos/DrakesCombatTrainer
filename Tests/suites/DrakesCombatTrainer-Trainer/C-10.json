@@ -99,7 +99,7 @@
     {
       "do": "hook",
       "name": "trainer.missions",
-      "regex": ".*done=\\[tier_meadows_crowd,tier_meadows_win\\].*",
+      "regex": ".*done=\\[tier_meadows_crowd,(tier_meadows_rank,)?tier_meadows_win\\].*",
       "label": "Meadows: Blooded and Crowd Control"
     },
     {
@@ -145,7 +145,7 @@
     {
       "do": "hook",
       "name": "trainer.missions",
-      "regex": ".*done=\\[tier_meadows_crowd,tier_meadows_win\\].*",
+      "regex": ".*done=\\[tier_meadows_crowd,(tier_meadows_rank,)?tier_meadows_win\\].*",
       "label": "a mixed-biome fight ticks no tier"
     },
     {
